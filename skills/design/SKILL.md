@@ -1,13 +1,14 @@
 # Skill: $design
 
 **Purpose**: AI + Human co-creation of robot algorithm design via three parallel idea streams. Produces a concrete, implementation-ready design document covering policy architecture, reward function, observation/action space, domain randomization, and training curriculum.
+**验证状态**: `[料源设计→P3 验证]`——机制完整未实跑；Framing-A 翻译路径 2026-09-24 增补（论文即方案场景，人只确认映射表不选点子）。
 
-**Gate in (loop entry, HARD)**: `.oma/knowledge.md` must exist and contain `Status: LOCKED`. This is the only hard gate to enter the iteration loop. Once inside, `$design` may be re-entered any time (e.g. after a `$tune` analysis motivates a change) — do not treat re-entry as starting over.
+**Gate in (loop entry, HARD)**: `.oma/knowledge.md` 与 `.oma/requirements.md` 均须 LOCKED；当前交付目标以 requirements.md 为准，论文知识不能替代项目意图。进入循环后可增量重入，不视为从头开始；目标补充 / 纠正走 `$requirement` 增量路径。
 **First lap vs delta**: the **first lap** produces a full `design-{id}.md`. **Later laps** usually capture only a *delta* — the `hypothesis` + `change` of the lap (archive_level `light`); a fresh full design doc is required only for major changes (reward redesign, architecture swap → archive_level `full`).
 **Loop bookkeeping**: on entry, upsert `.oma/loop.json` — set `stage: design`; if this is a new change after a closed `$train`/`$tune` round, bump `lap` and allocate the next `exp_id`. See AGENTS.md › `.oma/loop.json` schema.
 **Standalone entry**: Allowed via `oma go design` / `oma go loop`. If knowledge.md is missing, ask the user for the **minimal loop seed**: task description, sim environment, hardware target, and primary metric + direction — write the direction to `.oma/config.json` `metric_higher_is_better`. If a codebase is registered (`oma index`), infer what you can first and only confirm. Do not run the full `$requirement` interview.
 **Gate out**: For a full lap, creates `.oma/designs/design-{id}.md`. For a delta lap, the change lives in the lap's `experiment.json`. `$implement` is **not** hard-gated on a fresh design doc inside the loop.
-**Experience library**: Two-file global library at `~/.oma/`. Lookup pattern:
+**Experience library**: Configured team training lessons and the existing native lessons_index.json; no personal-store fallback. Lookup pattern:
 ```
 oma xp index --stage design --format md   # scan index first (lightweight)
 oma xp show <id>                          # fetch full detail only if relevant
@@ -18,6 +19,8 @@ Use the index at Phase 0 to quickly check if past reward structures, DR ranges, 
 ---
 
 ## Core Principle: Generation Before Evaluation
+
+> 适用于探索式设计（Framing B/C）。Framing-A 翻译模式见 Phase T——没有点子池，无需本原则。
 
 **Stream A, B, C must all complete before any idea is evaluated.**
 
@@ -58,6 +61,8 @@ If `.oma/design-draft.md` does not exist → start fresh from Phase 0.
 
 ## Phase 0 — Context Loading
 
+先按 [目标对齐规约](../requirement/goal-alignment.md) 读取当前交付行为、控制边界、确认来源及覆盖表；已有明确授权不重问，影响本轮路线的未决选择解决前不启动依赖它的正式投入。旧任务缺新字段时从现有指令增量补齐，不机械重开访谈。Standalone 仍需说明交付含义与真实未知，不因跳过文档门而默认用户意图。
+
 Read the following files before starting. Do not proceed if any required file is missing.
 
 1. `.oma/knowledge.md` **(required, must be LOCKED)**
@@ -78,7 +83,7 @@ Read the following files before starting. Do not proceed if any required file is
    Pre-fetched search results from `oma search`. Load into Stream A context.
 
 4. `.oma/requirements.md`
-   Extract compute budget and constraint list — used in feasibility scoring.
+   提取目标版本、行为与控制边界、质量 / 非目标、本轮覆盖项及方向验收状态；预算和平台约束仅用有来源的实际记录。论文数据集 / 指标不是项目目标的默认答案。
 
 5. `.oma/codebase/` **(if exists — indexed by `oma index`)**
    Load `key-files.md` and `arch-map.md`. Extract:
@@ -98,6 +103,62 @@ Read the following files before starting. Do not proceed if any required file is
    If `.oma/codebase/` does not exist, add a note:
    > "No reference codebase indexed. Run `oma index --src <repo-path>` to enable Path A implement.
    > $implement will use Path B (from scratch) unless indexed before design is finalized."
+
+---
+
+## Mode Fork — 设计模式分岔（读 requirements.md 的 Framing 字段）
+
+| Framing | 模式 | 走法 |
+|---------|------|------|
+| **A（复现/翻译：论文即方案）** | 翻译式设计 | **跳过 Phase 1-3**（三流与想法卡片），直达 **Phase T** → Phase 4 |
+| B（参考）/ C（超越） | 探索式设计 | 走 Phase 1-3（三流生成 → 评价 → 人机共创）→ Phase 4 |
+
+- 优先读取需求中的设计路由及用户已有方法选择；明确指定原方法或允许的适配时沿用 A，不因数据集 / 机器人不同或新增已授权功能自动转为探索。Framing 缺失且确实影响路线时才问复现 / 适配还是探索，并给推荐。
+- 用户提供论文只构成技术来源，不能自动等同已选择复现；方法已明确拍板时也不再拆成点子池重选。无论文任务从已确认方案 / 探索目标选择相应路径。
+
+---
+
+## Phase T — 翻译式设计（Framing A：论文即蓝图）
+
+> 人的参与塌缩为**一次映射表批量确认**；预授权时直通。
+
+### T1 — 方法清单提取
+
+从 knowledge.md 的 Innovation Claims / Method 提取论文方法的全部组件：网络结构 / 奖励项 / 观测构成 / 动作映射 / DR 范围 / 训练算法与超参 / 课程。逐项登记，**含论文原文数值**（不转述）。
+
+### T2 — 组件映射表（核心产物）
+
+对每个组件，对照**代码基座现状**（`oma index` 注册的 codebase 或任务卡 §0 基座）+ requirements.md 平台参数，判定：
+
+| 论文组件 | 基座现状 | 判定 | 处置 |
+|---------|---------|------|------|
+| {论文 obs 构成} | {基座 obs 与部署实际信号来源} | 待验证 / 需适配 | 不因维度匹配直接复用；逐项确认 actor 可得性与有效条件 |
+| {论文 reward R} | {基座现有 reward} | 替换 | 基座项 X 退出 / R 进（记入卡 §3 触点） |
+| {论文 DR 范围} | {基座 DR} | 需适配 | 数值按平台差异折算，**注明折算依据** |
+| {论文超参 α} | {论文未涉及} | 空白 | 填基座默认值，标注"论文空白" |
+
+判定枚举：`直接用 / 替换 / 融合 / 需适配 / 空白填默认 / 不适用`。
+“待验证”为当前证据状态，未通过前不归入“直接用”。按 [训练前部署契约](../train/execution.md) 将观测 / 参考 / 归一化 / 时序 / 动作 / 保护 / 状态机映射到实际部署代码；关键未知进入有界 probe，正式训练须有同契约新权重闭环。契约保存在本轮 config，设计引用即可，不另生成审查 JSON。
+硬规则：每行"需适配"必须写折算依据；"融合"必须写融合点（哪个字段怎么混合）；映射行与任务卡 §3 触点地图保持一致（替换/融合行 = 触点行）。
+
+### T3 — 开放决策打包确认（单次交互）
+
+论文没写死的决策记录实际依据 / 工程选择；只将会改变交付、验收或授权范围的未决选择归入映射表“待确认”列，向用户做一次聚焦确认，普通实现细节自主处理：
+- 用户已说"复现 + 授权"或 standalone 预授权 → **直通**（确认记录写进 design 的 Provenance）
+- 用户逐行批注 → 按批注改表
+- **禁止**拆成多轮问答
+
+### T4 — 消融计划（论文的 + 我们的）
+
+- 论文声明的消融 → 照搬为 ablation 变量（作为**翻译正确性的对照锚**）
+- 本方适配点（每个"需适配/融合"行）→ 至少各 1 个消融变量（验证折算是否伤性能）
+- 合计仍须 ≥5 变量（与 D2 要求一致）
+
+**→ 映射表确认后，以论文方法为选定方案进入 Phase 4（D1-D4）**：D1 各组件规格由映射表直接填入；Provenance 标 `Framing-A translation`；写完 design-{id}.md 同样删除 design-draft.md。
+
+### Phase T 的会话恢复
+
+映射表落 `.oma/design-draft.md`（Status 标 `framing-A-translation`），中断重入直接续 T3。
 
 ---
 
@@ -465,6 +526,8 @@ Use the template at `templates/design.md`. Fill every section. Include:
 - `Provenance` field for each major decision (Stream A/B/C + source)
 - `Design risks` table
 - Pointer back to the idea pool (which ideas were considered and why others were not selected)
+- 当前目标版本与来源、实现哪些目标 ID / 未覆盖项、控制分工及首次行为方向验收计划。尚无行为产物时保持待验；已有同版本行为认可可引用。循环内收到用户纠正先做增量影响分析，不据旧目标继续扫描。
+- 后续轮按 [判定与诊断规约](../train/review.md) 先区分技术故障与有效算法证据；续训写父模型 / 状态恢复限制、有限范围与依据、改善 / 保护门和到点分支，不由奖励趋势自动延长。
 
 ---
 
@@ -501,9 +564,9 @@ If `.oma/standalone.json` exists when this skill is loaded:
 
 Missing context will be handled as follows:
   • knowledge.md missing → ask: "Describe the task, sim env, and primary metric in 2–3 sentences."
-  • requirements.md missing → skip feasibility scoring; note "unconstrained budget" in design
+  • requirements.md missing → 保留约束未知，按已有指令补最小范围；不推定资源 / 部署无限制，训练准入仍须通过
   • memory.md missing → no Dead Ends loaded; note this in design as a risk
   • codebase/ missing → will use Path B (from scratch) in $implement
 ```
 
-After collecting any critical missing context, proceed directly to Phase 1 (three-stream generation). Do not conduct a full requirements interview — that is `$requirement`'s job.
+After collecting any critical missing context, proceed to the **Mode Fork**（A→Phase T 翻译；B/C→Phase 1 三流；Framing 未知先问一句）. Do not conduct a full requirements interview — that is `$requirement`'s job.

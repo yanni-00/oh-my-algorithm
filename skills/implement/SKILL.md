@@ -1,6 +1,7 @@
 # Skill: $implement
 
 **Purpose**: Turn the approved robot algorithm design into working code — including the RL environment, reward function, observation/action wrappers, policy network, and training entry point.
+**验证状态**: `[料源设计→P3 验证]`。**Smoke test 暂缓**（2026-09-24 用户决定）：当前算力不适合试跑（本机无 Isaac Gym），待算力适配后启用；暂缓期间首个 GM 云端任务（≤100 iter 量级）承担冒烟职责，训练失败走 Bug-Fix Re-entry 兜底。
 
 Two paths — selected automatically:
 - **Path A — Adapt**: A reference codebase is registered at `.oma/codebase/config.json`. Read the existing code, identify what needs to change, implement directly.
@@ -11,11 +12,19 @@ Two paths — selected automatically:
 **Gate in (loop, advisory)**: a current `design-{id}.md` is the ideal input, but inside the iteration loop `$implement` is **not blocked** by its absence — the only hard requirement is `requirements.md`/`knowledge.md` LOCKED. For a **delta lap**, take the change straight from `.oma/loop.json` `hypothesis` and the lap's `experiment.json` (no fresh design doc needed). A `$train` that surfaced a code bug re-enters here directly (Bug-Fix Re-entry).
 **Loop bookkeeping**: on entry, upsert `.oma/loop.json` → `stage: implement` (keep the lap's `exp_id`).
 **Standalone entry**: Allowed via `oma go implement`. If design is missing, ask user to paste the key design decisions (obs space, action space, reward terms, network arch, RL algorithm) inline.
-**Gate out**: `.oma/impl/impl-checklist.md` with all items `✓` **and** code pushed to GitHub — this is the readiness signal for `$train`, advisory inside the loop (you may iterate before pushing).
+**Gate out**: `.oma/impl/impl-checklist.md` with evidence for completed items and code pushed to GitHub. This is implementation readiness; entering training also requires the shared deployment preflight below. Advisory loop entry does not waive that admission.
 
 ---
 
 ## Phase 0 — Context Loading
+
+按 [目标对齐规约](../requirement/goal-alignment.md) 核对当前需求版本、控制输入 / 输出分工与本轮覆盖目标；实现检查单引用这些信息。论文示例或既有脚本不能代替交付要求（如固定轨迹播放不能冒充指令闭环）。路线关键歧义先聚焦澄清，已有明确授权直接沿用；普通实现细节自主处理。
+
+为首次行为展示准备可识别的模型 / 控制方式、实际输入与视频 / 行为记录，优先复用已有产物。编译、接口或 smoke 通过只证明对应范围，不标为用户方向或自然度通过；收到补充 / 纠正按 `$requirement` 增量路径处理受影响部分。
+
+文件生成与临时脚本遵守 [文件生命周期](../train/review.md)：重复操作参数化为项目工具，一次性辅助脚本暂存本轮 work；不按轮复制整套 prepare / finalize / recovery 代码。
+
+按 [训练前部署契约](../train/execution.md) 将已有部署源码反向映射到原生训练实际配置，并把关键未知写入现有 impl-checklist、绑定 config.deployment；不把估计器可用性 / 动作限幅 / 时序 / 状态机等关键依赖留到正式训练后才验证。先有界接入、最小新权重尽早跑实际部署离线闭环；静态检查或模型 forward 通过不等于此门通过。
 
 Read these files before doing anything else:
 
@@ -133,6 +142,8 @@ Mark each item `✓` only after verifying it — not after writing the code.
 ---
 
 ## Path B — Scratch
+
+> **注（2026-09-24）**：Isaac Gym 类机器人 RL 项目**恒走 Path A**（代码基座改造）；本 Path 的从零脚手架（dataset/loader/loss 结构）为通用 ML 遗产，不适用于 GPU 仿真项目——保留仅供参考。
 
 ### Step 1 — Scaffold
 
@@ -272,7 +283,7 @@ If the repo is **private**: remind the user that Gradmotion needs their GitHub c
 
 Complete when:
 1. `impl-checklist.md` exists with every item `✓`
-2. Smoke test passed
+2. Smoke test passed（暂缓期间：首个 GM 云端任务代行，见头部声明）
 3. All ablation variables are config-controlled
 4. Code pushed to GitHub and `.oma/impl/github.json` written
 
@@ -283,7 +294,7 @@ Implementation complete.
   Smoke test: {start loss} → {end loss} over 10 steps
   Ablation variables: {list from design}
   GitHub: {repoUrl} @ {branch} ({short commit hash})
-  Gate to $train is now open.
+  Training admission: {bounded probe / same-contract formal proof / blocked; actual evidence}
 ```
 
 ---
@@ -302,4 +313,4 @@ If `$train` returns with a code error, re-enter `$implement` here:
    git push origin {branch}
    ```
 5. Update `.oma/impl/github.json` with the new `commitHash` and `pushedAt`
-6. Return to `$train` — it will use `gm task copy` to launch a fresh run from the same config
+6. Return to `$train` — it will use `flux task copy` to launch a fresh run from the same config

@@ -3,6 +3,7 @@
 const fs   = require('fs');
 const path = require('path');
 const { OMA, exists, readJSON } = require('../utils/paths');
+const { roundFor, roundLabel } = require('../utils/execution');
 const { header, section, blank, log, info, table, color } = require('../utils/print');
 
 async function logCmd({ cwd = process.cwd(), tail = 20, phase = null, verbose = false } = {}) {
@@ -38,24 +39,24 @@ async function logCmd({ cwd = process.cwd(), tail = 20, phase = null, verbose = 
   blank();
 
   const rows = [
-    ['timestamp', 'exp-id', 'phase', 'metric (mean)', '± std', 'Δ baseline', 'status'],
+    ['timestamp', 'round', 'exp-id', 'phase', 'metric (mean)', '± std', 'Δ baseline', 'status'],
   ];
 
   for (const { ok: isOk, entry, raw } of shown) {
     if (!isOk) {
-      rows.push([color.red('parse error'), '', '', raw?.slice(0, 30) ?? '', '', '', '']);
+      rows.push([color.red('parse error'), '', '', raw?.slice(0, 30) ?? '', '', '', '', '']);
       continue;
     }
 
-    const ts     = (entry.timestamp || '').slice(0, 16).replace('T', ' ');
-    const expId  = entry.exp_id || '?';
+    const ts     = (entry.timestamp || entry.ts || '').slice(0, 16).replace('T', ' ');
+    const expId  = entry.exp_id || entry.expId || '?';
     const ph     = phaseColor(entry.phase);
     const mean   = entry.metric_mean  != null ? entry.metric_mean.toFixed(4)  : color.gray('—');
     const std    = entry.metric_std   != null ? entry.metric_std.toFixed(4)   : color.gray('—');
     const delta  = formatDelta(entry.delta_vs_baseline);
-    const status = statusChip(entry.status);
+    const status = statusChip(entry.status || entry.event);
 
-    rows.push([color.gray(ts), expId, ph, mean, std, delta, status]);
+    rows.push([color.gray(ts), roundLabel(roundFor(cwd, expId, entry)), expId, ph, mean, std, delta, status]);
   }
 
   table(rows);
@@ -75,14 +76,14 @@ async function logCmd({ cwd = process.cwd(), tail = 20, phase = null, verbose = 
 
   // ── Summary statistics ────────────────────────────────────────────────────
   section('Summary');
-  const completed = parsed.filter((r) => r.ok && r.entry.status === 'completed');
-  const failed    = parsed.filter((r) => r.ok && r.entry.status === 'failed');
+  const completed = parsed.filter((r) => r.ok && (r.entry.status || r.entry.event) === 'completed');
+  const failed    = parsed.filter((r) => r.ok && (r.entry.status || r.entry.event) === 'failed');
   const byPhase   = {};
   for (const { ok: isOk, entry } of parsed) {
     if (isOk) byPhase[entry.phase] = (byPhase[entry.phase] || 0) + 1;
   }
 
-  info(`Total experiments: ${color.bold(String(parsed.length))}  (${color.green(String(completed.length))} completed, ${color.red(String(failed.length))} failed)`);
+  info(`Total events: ${color.bold(String(parsed.length))}  (${color.green(String(completed.length))} completed, ${color.red(String(failed.length))} failed)`);
   for (const [ph, cnt] of Object.entries(byPhase)) {
     info(`  ${phaseColor(ph)}: ${cnt}`);
   }

@@ -1,0 +1,29 @@
+{
+  "_comment": "Skill frontmatter (name + description) injected into .cursor/skills/ and .claude/skills/ by `oma setup -p cursor|claude-code`. The description is what the platform uses to auto-select the skill from user intent, so it encodes the trigger phrasing from the AGENTS.md keyword routing table. Skills already carrying their own YAML frontmatter (e.g. gradmotion, experiment-analysis, experiment-recording) are copied verbatim and need no entry here. Deprecated skills (evaluate) are intentionally omitted so platforms never auto-load them.",
+  "skills": {
+    "requirement": {
+      "name": "oma-requirement",
+      "description": "OMA requirements and goal alignment for robot RL tasks: clarify observable delivery behavior and control boundaries, map goals to evidence, and incrementally handle misunderstood intent, added details, or changed goals during an existing loop. Use for requirement, clarify, success criteria, 目标补充, 理解纠正, 修改目标. Reuse prior explicit instructions; do not restart the interview for an amendment."
+    },
+    "design": {
+      "name": "oma-design",
+      "description": "OMA stage 2. Use when designing the algorithm: policy/network architecture, reward function, observation/action space, domain randomization, or training curriculum for a robot RL task. Triggers: design, architecture, reward design, policy design, network."
+    },
+    "implement": {
+      "name": "oma-implement",
+      "description": "OMA stage 3. Use when implementing/coding the approved design — RL environment, reward function, observation/action wrappers, policy network, training entry point, smoke test, and git push. Triggers: implement, code it, build pipeline, write trainer."
+    },
+    "train": {
+      "name": "oma-train",
+      "description": "OMA stage 4 (eight-step loop S4-S8). Use when launching or monitoring a robot RL training run on the GM platform via flux CLI (task create/run, background polling, account switching), mechanically judging results with play_metrics M1-M9, or routing training/code failures back to implement. Triggers: train, run training, launch experiment, start training, 开跑."
+    },
+    "tune": {
+      "name": "oma-tune",
+      "description": "OMA stage 5. Use for hyperparameter sweeps, ablations, leaderboard ranking, final test-set evaluation, and the deploy-gate decision in a robot RL project. Triggers: tune, sweep, ablation, hyperparameter, evaluate, final eval."
+    },
+    "consolidate": {
+      "name": "oma-consolidate",
+      "description": "OMA memory pass. Use when consolidating findings into .oma/memory.md after experiments — recording dead ends, working patterns, and durable institutional knowledge so they are not re-explored. Triggers: consolidate, update memory, record findings."
+    }
+  }
+}

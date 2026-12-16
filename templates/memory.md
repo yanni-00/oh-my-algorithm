@@ -2,40 +2,33 @@
 _Project: {PROJECT_NAME}_
 _Last updated: {YYYY-MM-DD}_
 
-<!--
-  USAGE: This file is written ONLY by $consolidate.
-  Other skills must READ this file at session start but must NOT modify it.
-  Append new rows to tables; never delete existing rows.
--->
+<!-- Written by consolidate. Keep one current row per conclusion; corrections retain the prior claim, evidence and supersession within that row. Unknown gains/counts stay unknown. See train/review.md for comparable-round rules. -->
 
 ## Dead Ends
-Directions proven not to work. Do not re-propose entries in this table without a compelling new experimental reason.
+Only supported conclusions within their tested scope constrain future decisions; retracted entries do not.
 
 | Direction | Why Failed | Seeds Tested | Evidence Experiments | Date Added |
 |-----------|-----------|-------------|---------------------|-----------|
-| _(empty — populated by $consolidate)_ | | | | |
 
 ## Working Patterns
-Directions with confirmed positive effect. Use as defaults in $design and $tune.
+State tested conditions and training breadth; local improvement is not universal effectiveness.
 
 | Pattern | Conditions | Median Gain | Evidence Experiments | Date Added |
 |---------|-----------|------------|---------------------|-----------|
-| _(empty — populated by $consolidate)_ | | | | |
 
 ## Open Hypotheses
-Directions suggested by evidence but not yet tested. Prioritize high-priority items in next $tune.
+Unverified explanations and possible improvements; gains require actual evidence.
 
-| Hypothesis | Source | Priority | Estimated Gain | Status |
+| Hypothesis | Source | Priority | Gain Evidence | Status |
 |-----------|--------|----------|---------------|--------|
-| _(empty — populated by $consolidate)_ | | | | |
 
-## Budget Tracker
+## 无增益追踪
 | Item | Value |
 |------|-------|
-| Total experiment budget (GPU-hrs) | {from requirements.md} |
-| Consumed to date | 0 |
-| Remaining | {from requirements.md} |
-| Experiments run | 0 |
-| Current best metric (val) | not yet established |
-| Current best metric (test) | not yet evaluated |
-| Deploy gate status | closed |
+| Current accepted baseline | 未建立；引用 best.json，候选不自动替换 |
+| Comparable goal / protocol segment | 未登记 |
+| Material gain criterion and source | 未登记；引用任务卡 |
+| Consecutive valid rounds without material gain | 未核对；附实验 ID，不计行政恢复 / 无效评测 |
+| Reflection trigger and source | 未登记；引用任务卡 |
+| Last material gain and evidence | 未知 |
+| Deploy gate status | 未核对；引用 best.json |

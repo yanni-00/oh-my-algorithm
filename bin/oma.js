@@ -24,6 +24,9 @@ const { doctor }  = require('../src/commands/doctor');
 const { status }  = require('../src/commands/status');
 const { logCmd }  = require('../src/commands/log');
 const { xp }      = require('../src/commands/experience');
+const { resume }  = require('../src/commands/resume');
+const { run }     = require('../src/commands/run');
+const { decision } = require('../src/commands/decision');
 const { log, err, blank, color } = require('../src/utils/print');
 
 const pkg  = require('../package.json');
@@ -60,6 +63,9 @@ const HELP = {
     ${color.cyan('status')}                       Show leaderboard, current phase, memory snapshot
     ${color.cyan('log')}                          Pretty-print the experiment trajectory
     ${color.cyan('xp <sub>')}                     Global experience library (add / list / search / show / delete)
+    ${color.cyan('resume')}                      Session recovery scan (orphaned tasks, breakpoints, csv lint)
+    ${color.cyan('run <action>')}                Scoped pause/resume, terminal notification and checkpoint delivery
+    ${color.cyan('decision register|backfill')}  Safe writer for decision_log csv (append + lint gates)
     ${color.cyan('version')}                      Print version
     ${color.cyan('help [command]')}               Show help for a command
 
@@ -97,7 +103,7 @@ const HELP = {
     --overlay <file.md>   Append a custom markdown file to the end of the generated
                           agent file (AGENTS.md / oma-core.mdc / CLAUDE.md). Your
                           per-stage habits go in that file; OMA appends it verbatim.
-    --force               Overwrite existing template files
+    --force               Replace installed tooling; preserve live requirements/memory/config/state
     --cwd <path>          Initialize in this directory instead of cwd
 
   ${color.bold('Examples:')}
@@ -137,7 +143,6 @@ const HELP = {
     implement     Enter $implement directly
     train         Enter $train directly
     tune          Enter $tune directly
-    deploy        Enter $deploy directly
     consolidate   Enter $consolidate directly
     loop          Enter the iteration loop WITHOUT $requirement (waives the
                   enter-loop hard gate, inits .oma/loop.json, gates advisory)
@@ -159,51 +164,168 @@ const HELP = {
     oma go status                         # check if standalone mode is active
 
   ${color.bold('Experience library:')}
-    oma xp add --stage design             # save a design experience after a session
+    oma xp add --file <lesson.md> --description "summary"  # native team lesson
     oma xp search "reward hacking"        # query past experiences (Codex calls this)
     oma xp list --stage tune              # list all tune-stage experiences
 `,
 
   xp: `
-  ${color.bold('oma xp')} — Global experience library (~/.oma/experiences.jsonl)
+  ${color.bold('oma xp')} — 团队公共训练经验（使用既有 lessons_index.json）
 
-  Accumulates successful practices across projects for design, tune, and deploy
-  stages. Codex is informed of the library at stage entry and queries it on demand.
+  Storage: configs/experience.json lessons_dir; optional instance override:
+  .oma/config.json experience.lessons_dir. No personal-home fallback.
+  OMA workflow/mechanism lessons stay in the base docs and code.
 
   ${color.bold('Subcommands:')}
-    ${color.cyan('add [--stage <stage>]')}          Interactive: fill fields and append one entry
-    ${color.cyan('list [--stage <s>] [--tag <t>]')} List experiences (table view)
-    ${color.cyan('search <query> [--stage <s>]')}   Full-text search (used by Codex inside sessions)
-    ${color.cyan('show <id>')}                      Full detail for one entry
-    ${color.cyan('delete <id>')}                    Remove one entry
+    add --file <lesson.md> --description "summary"   Native frontmatter + validation
+    index|list [--category <c>] [--tag <t>]          Read shared index
+    search <query> [--category <c>]                 Search index metadata
+    show <category/name>                           Read a relevant lesson
+    validate                                       Run the native team validator
+    reindex                                        Compatibility alias for validate
 
-  ${color.bold('Valid stages:')} design, tune, deploy
+  Categories: reward_design, training_dynamics, sim_to_real
+  --stage design|tune|deploy are category aliases. Revisions / invalidation
+  follow LESSONS_LIFECYCLE.md; direct personal-XP delete/tag commands are disabled.
 
   ${color.bold('Options:')}
     --format md             Output as Markdown (default for search, used by Codex)
-    --format table          Output as table (default for list)
+    --format json           Native index entries with read-time IDs
 
   ${color.bold('Examples:')}
-    oma xp add --stage design
-    oma xp search "reward hacking" --stage tune
-    oma xp list --stage deploy --format md
-    oma xp show tune-003
-    oma xp delete design-001
+    oma xp index --format md
+    oma xp search "normalization" --category training_dynamics
+    oma xp show training_dynamics/single_variable_attribution
+    oma xp add --file lesson.md --description "Scoped training conclusion"
 `,
 
   doctor: `
   ${color.bold('oma doctor')} — Verify gate chain and workspace health
 
+  oma doctor --installation [--json]  # compare installed assets with this CLI source
+
   Checks each gate in the lifecycle chain (requirement → design → implement
-  → train → tune → evaluate → deploy) and reports which gates are open
+  → train → tune) and reports which gates are open（loop 出口=best.json deployGateOpen → 人工真机验证）
   or blocked. Shows trajectory statistics and budget info.
 
   ${color.bold('Options:')}
     --cwd <path>          Check workspace in this directory
+    --artifacts           Read-only inventory of one round using results.artifacts
+    --exp-ref <id>        Select round (default: loop.exp_id); requires --artifacts
+    --json                Machine-readable artifact report; requires --artifacts
 
   ${color.bold('Exit codes:')}
-    0   All gates open (or first blocked gate is deploy)
+    0   All gates open (or loop exit gate is the first blocked gate)
     1   .oma/ directory not found
+        With --artifacts: unresolved files, missing evidence or unknown inventory
+`,
+
+  decision: `
+  ${color.bold('oma decision register|backfill')} — decision_log 安全写入器（csv 真源唯一写入口）
+
+  All writes to the decision log go through this command. Machine-enforced:
+    1. register = append-only (fs.appendFileSync, never a full rewrite)
+    2. backfill = line-level replacement with a freshness guard — if the file
+       changed between read and write, the write is ABORTED (0914 overwrite
+       incident defense)
+    3. lint hard gate — register/backfill both lint a temp copy first; the
+       real file is only touched when lint exits 0
+    New registrations also require the experiment config.deployment admission
+    (oma run preflight). Legacy outcome backfill remains available.
+
+  ${color.bold('Usage:')}
+    oma decision register --card <name> --file row.json
+    oma decision register --card <name> --file -    (JSON via stdin; no input file)
+    oma decision backfill  --card <name> --exp-ref <id> --outcome <verdict> \\
+                           [--file fields.json]
+
+  ${color.bold('row.json (register):')}
+    { "date": "20260923", "exp_ref": "exp-20260923-001",
+      "change": "...", "source": "AI", "adopted": "yes",
+      "prediction": "... (falsifiable, multi-dim gates)", "note": "..." }
+    outcome defaults to 待定 (open).
+
+  ${color.bold('fields.json (backfill):')}
+    { "outcome": "命中", "note": "full replacement text" }        or
+    { "note_append": "judgment evidence appended to existing note" }
+    Outcome tiers (收束语义分级): 命中 / 未命中 / 未达标 / 预算收束 /
+    owner-tolerance收束 / 证伪 (证伪 requires breadth+monotonic+confound
+    declarations in note — lint enforces).
+
+  ${color.bold('Exit codes:')}
+    0   written (gates passed)
+    1   rejected (missing field / lint / concurrency conflict)
+
+  ${color.bold('Examples:')}
+    oma decision register --card F1_min --file /tmp/row.json
+    oma decision backfill  --card F1_min --exp-ref exp-20260923-001 \\
+                           --outcome 未命中 --file /tmp/fill.json
+`,
+
+  run: `
+  oma doctor --installation --json          # CLI / installed skills / templates identity
+  oma run preflight --exp-ref <id> [--json]  # installation + runtime + resource admission
+  oma run bind-account --exp-ref <id> [--json] # select a verified funded account; local binding only
+  oma run pause|resume --scope loop|monitor|evaluation|retry [--reason "..."]
+  oma run watch --exp-ref <id> [--interval 300] [--once]
+  oma run watch --exp-ref <id> --file <saved-task-info.json>  # offline observation
+  oma run status --exp-ref <id> [--json]
+  oma run notified --exp-ref <id> --note "actual sent-message reference"
+  oma run verify --exp-ref <id> --file <checkpoint-inspection.json>
+
+  State reuses loop.json permissions and experiments/<id>/config.json.execution.
+  Registration checks deployment scope. Launch preflight additionally checks
+  installed assets, actual minimal-closure proof, current quota and bound account.
+  Missing evidence is unknown; it never queries balances or changes global login.
+  Pausing the loop blocks new decisions/evaluation/retry, leaves monitoring and
+  cloud training unchanged. Resume affects only the selected scope. No action
+  here creates, stops or retries a cloud task.
+  Watch treats statuses 1/2/3/4 as non-terminal and 5/6/7 as terminal. It saves
+  terminal evidence before requesting notification. After actually sending a
+  message, use notified; it does not send a message or imply user approval.
+  Verification requires a framework adapter's actual-load/finite report plus
+  registered final iteration, source task, local hash and parent provenance.
+  See the installed train/execution.md for the report contract.
+  --task-id can resolve an existing unique experiment binding for watch.
+  --cwd selects the instance; --json emits a machine-readable result.
+`,
+
+  resume: `
+  ${color.bold('oma resume')} — Session recovery scan (24h loop 的断点恢复入口)
+
+  Scans state in order: standalone.json → loop.json → tune-current.json →
+  trajectory.jsonl orphans → experiments/*/config.json → decision_log (cards,
+  source of truth) → lint. Optionally queries each orphaned task via
+  ${color.cyan('flux task info')} (external runtime fact, arbitration rule R-2).
+
+  Prints a recovery report: what was scanned, what was judged, what to do.
+  Default is dry-run — nothing is written. The decision log (csv) is NEVER
+  written by this command (source of truth is read-only here).
+
+  ${color.bold('Options:')}
+    --apply              Execute fixes: loop.json per rule R-1 (csv wins),
+                         rebuild trajectory.jsonl mirror per R-3 (from csv).
+                         All writes derive deterministically from the csv —
+                         idempotent.
+    --no-query           Skip flux task info calls (offline / L0 state tests).
+                         Orphans are then reported with the query command to
+                         run, not classified.
+    --json               Machine-readable report (one JSON object).
+    --write-summary      Refresh managed current-state blocks in README.md and
+                         .oma/RESUME.md; preserve handwritten text, no cloud query.
+                         Missing evidence stays unknown; manual verdict writes none.
+    --cwd <path>         Workspace directory (default: cwd)
+
+  ${color.bold('Exit codes:')}
+    0   clean or auto-recoverable
+    1   manual intervention required (csv corrupt R-4, or unclassifiable orphan)
+
+  ${color.bold('Examples:')}
+    oma resume                        # full scan + task queries + report
+    oma resume --no-query             # local-only (no flux calls)
+    oma resume --apply                # scan + fix loop.json / rebuild mirror
+    oma resume --json                 # for scripted consumption
+    oma resume --write-summary        # local derived views, not a task-state edit
 `,
 
   status: `
@@ -384,7 +506,7 @@ async function main() {
 
     case 'doctor':
       if (hasFlag('-h', '--help')) { log(HELP.doctor); return; }
-      await doctor({ cwd });
+      await doctor({ cwd, artifacts: hasFlag('--artifacts'), installation: hasFlag('--installation'), expRef: flagValue('--exp-ref'), json: hasFlag('--json') });
       break;
 
     case 'status':
@@ -399,6 +521,38 @@ async function main() {
         tail:    parseInt(flagValue('--tail') || '20', 10),
         phase:   flagValue('--phase') || null,
         verbose: hasFlag('--verbose', '-v'),
+      });
+      break;
+
+    case 'resume':
+      if (hasFlag('-h', '--help')) { log(HELP.resume); return; }
+      await resume({
+        cwd,
+        apply: hasFlag('--apply'),
+        query: !hasFlag('--no-query'),
+        writeSummary: hasFlag('--write-summary'),
+        json : hasFlag('--json'),
+      });
+      break;
+
+    case 'run':
+      if (hasFlag('-h', '--help')) { log(HELP.run); return; }
+      await run({ cwd, sub: args[1] || 'status', expRef: flagValue('--exp-ref'),
+        taskId: flagValue('--task-id'), scope: flagValue('--scope') || 'loop',
+        reason: flagValue('--reason'), note: flagValue('--note'), file: flagValue('--file'),
+        interval: Number(flagValue('--interval') || '300'), once: hasFlag('--once'), json: hasFlag('--json') });
+      break;
+
+    case 'decision':
+      if (hasFlag('-h', '--help')) { log(HELP.decision); return; }
+      await decision({
+        cwd,
+        sub    : args[1],
+        card   : flagValue('--card'),
+        file   : flagValue('--file'),
+        expRef : flagValue('--exp-ref'),
+        outcome: flagValue('--outcome'),
+        dataJson: flagValue('--data'),
       });
       break;
 
@@ -417,7 +571,7 @@ async function main() {
           xpArgs.push(args[i]);
         }
       }
-      await xp(xpArgs, xpFlags);
+      await xp(xpArgs, xpFlags, { cwd });
       break;
     }
 

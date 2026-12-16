@@ -1,0 +1,461 @@
+{
+  "schema_version": "1",
+  "batch_id": "hugwbc-candidates-2026-10-27-initial",
+  "captured_at": "2026-10-27T10:01:37.771534+08:00",
+  "observation_mode": "read-only local files; no cloud calls, simulation, script execution or independent video review",
+  "document": "../candidate-capabilities.md",
+  "document_sha256": "92a62ac65133675dcee83fdfc445e81d0f4bf152d8b6ebc9303252a24bf7bf30",
+  "scan_cursor": {
+    "round": "r24",
+    "lap": 16,
+    "exp_id": "exp-20261027-001",
+    "stage": "train",
+    "status": "run_acknowledged",
+    "updated_at": "2026-10-27T01:10:18.2388138Z"
+  },
+  "last_ledger_row": {
+    "date": "20261027",
+    "exp_ref": "exp-20261027-001",
+    "outcome": "待定"
+  },
+  "next_artifacts": [
+    {
+      "file": "monitor-event.json",
+      "exists_at_scan": false
+    },
+    {
+      "file": "training-gates.json",
+      "exists_at_scan": false
+    },
+    {
+      "file": "evaluation-gates.json",
+      "exists_at_scan": false
+    },
+    {
+      "file": "visual-review.json",
+      "exists_at_scan": false
+    },
+    {
+      "file": "verdict.md",
+      "exists_at_scan": false
+    }
+  ],
+  "limits": [
+    "Fingerprints are not original-file backups.",
+    "Files were captured sequentially, not as an atomic loop-state snapshot.",
+    "Executor-model attribution comes from the user in this chat, not independent runtime metadata."
+  ],
+  "candidates": [
+    {
+      "id": "HUG-C01",
+      "title": "移植语义审计与归因撤回",
+      "source_refs": [
+        "s-r21",
+        "s-r21-verdict"
+      ]
+    },
+    {
+      "id": "HUG-C02",
+      "title": "冻结评估协议与同权重基线",
+      "source_refs": [
+        "s-protocol-audit",
+        "s-r21-gates",
+        "s-r21-verdict",
+        "s-score"
+      ]
+    },
+    {
+      "id": "HUG-C03",
+      "title": "可追溯的几何参考推导",
+      "source_refs": [
+        "s-arm-reference",
+        "s-height-derivation",
+        "s-r22",
+        "s-r22-verdict",
+        "s-r23",
+        "s-r23-verdict"
+      ]
+    },
+    {
+      "id": "HUG-C04",
+      "title": "量化、训练与视觉联合验收",
+      "source_refs": [
+        "s-r22-visual",
+        "s-r23-eval",
+        "s-r23-training",
+        "s-r23-verdict",
+        "s-r23-visual",
+        "s-score",
+        "s-summarize"
+      ]
+    },
+    {
+      "id": "HUG-C05",
+      "title": "阶段目标、总体目标与证据范围分离",
+      "source_refs": [
+        "s-memory",
+        "s-r21-verdict",
+        "s-r22-verdict",
+        "s-r23-verdict",
+        "s-r23-visual"
+      ]
+    },
+    {
+      "id": "HUG-C06",
+      "title": "权重身份、配置差异与续训语义核验",
+      "source_refs": [
+        "s-continuation",
+        "s-continuation-log",
+        "s-eval-driver",
+        "s-parity",
+        "s-r21",
+        "s-r24",
+        "s-r24-impl",
+        "s-r24-resume"
+      ]
+    },
+    {
+      "id": "HUG-C07",
+      "title": "参数化启动、产物回收与评估收尾",
+      "source_refs": [
+        "s-eval-driver",
+        "s-finish",
+        "s-launch",
+        "s-r24-run"
+      ]
+    },
+    {
+      "id": "HUG-C08",
+      "title": "监控、终态通知和验收分阶段",
+      "source_refs": [
+        "s-monitor-doc",
+        "s-monitor-policy",
+        "s-r24-resume",
+        "s-watch"
+      ]
+    },
+    {
+      "id": "HUG-C09",
+      "title": "每轮恢复交接包与增量经验",
+      "source_refs": [
+        "s-memory",
+        "s-r23-resume",
+        "s-r24-resume"
+      ]
+    }
+  ],
+  "files": [
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/MONITORING.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/MONITORING.md",
+      "sha256": "b2b6500e636873e7e0b975a1cbdcdb3de056bb46f68c3d32c80b73d84ab2d318",
+      "bytes": 1249,
+      "modified_at": "2026-10-27T01:02:15.752480+00:00",
+      "read_at": "2026-10-27T10:01:37.667443+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/cards/hugwbc_g1/decision_log_hugwbc_g1.csv",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/cards/hugwbc_g1/decision_log_hugwbc_g1.csv",
+      "sha256": "22e107a2c25f059396186ae6c06e2e87649247cc02989a2a24d759a6264f6a7f",
+      "bytes": 56094,
+      "modified_at": "2026-10-27T01:08:45.394124+00:00",
+      "read_at": "2026-10-27T10:01:37.689563+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/check_r24_continuation.py",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/check_r24_continuation.py",
+      "sha256": "b43ce87663fa44ff5db62e21df9de3cfc5e2101d5f5e5c26e43458293dc2a587",
+      "bytes": 1594,
+      "modified_at": "2026-10-27T01:08:42.015812+00:00",
+      "read_at": "2026-10-27T10:01:37.694746+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/designs/design-hugwbc-g1-r21.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/designs/design-hugwbc-g1-r21.md",
+      "sha256": "86d804f5ca86817eea690f85eb70503389a3e80cd68676367616826b30519858",
+      "bytes": 6477,
+      "modified_at": "2026-10-26T07:31:51.795297+00:00",
+      "read_at": "2026-10-27T10:01:37.697058+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/designs/design-hugwbc-g1-r22.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/designs/design-hugwbc-g1-r22.md",
+      "sha256": "68f0f66742bc0a820f57a37e54ae15dcf11fef9d72f35ae50eb81d0d7f6fd94d",
+      "bytes": 3304,
+      "modified_at": "2026-10-26T08:06:20.833522+00:00",
+      "read_at": "2026-10-27T10:01:37.698081+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/designs/design-hugwbc-g1-r23.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/designs/design-hugwbc-g1-r23.md",
+      "sha256": "7439474e2529d0183f3f5f78486ee0418bc8feeb11c20558e2a342b3d9a4f35f",
+      "bytes": 2421,
+      "modified_at": "2026-10-26T09:51:07.067270+00:00",
+      "read_at": "2026-10-27T10:01:37.700103+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/designs/design-hugwbc-g1-r24.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/designs/design-hugwbc-g1-r24.md",
+      "sha256": "1e093eadd1fafab376f35ba4ff50e68be1aa03458982e2f5d27d6dcb1b325808",
+      "bytes": 2365,
+      "modified_at": "2026-10-27T01:08:43.953487+00:00",
+      "read_at": "2026-10-27T10:01:37.701093+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-001/protocol-audit.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-001/protocol-audit.md",
+      "sha256": "9a081c6ab6cedc13c16d0e2727fe35654213ec748d3003ac4f683957f4e6b8ca",
+      "bytes": 1957,
+      "modified_at": "2026-10-26T07:46:51.200391+00:00",
+      "read_at": "2026-10-27T10:01:37.703085+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-002/gates.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-002/gates.json",
+      "sha256": "fd7192e1f854cda93980967abe38140ab40278e7f00be687694c92be53aea252",
+      "bytes": 625,
+      "modified_at": "2026-10-26T07:31:54.072439+00:00",
+      "read_at": "2026-10-27T10:01:37.704457+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-002/inference-parity.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-002/inference-parity.json",
+      "sha256": "29436bb4851468beaabb8289c2c33103283b216bb69cfe363cc680cd1f0824c1",
+      "bytes": 2972,
+      "modified_at": "2026-10-26T07:55:09.775048+00:00",
+      "read_at": "2026-10-27T10:01:37.706451+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-002/verdict.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-002/verdict.md",
+      "sha256": "958f5b623a7043b800e5cb07349805e22306e21f125b96857898686d22d3b43b",
+      "bytes": 1007,
+      "modified_at": "2026-10-26T08:19:45.883364+00:00",
+      "read_at": "2026-10-27T10:01:37.707447+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-003/height-reference-derivation.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-003/height-reference-derivation.json",
+      "sha256": "2c237dbe3421fd469b1c81cb4ac2896eaebadd42711c72e8be9aab135c3087f1",
+      "bytes": 28953,
+      "modified_at": "2026-10-26T08:15:33.778271+00:00",
+      "read_at": "2026-10-27T10:01:37.716092+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-003/verdict.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-003/verdict.md",
+      "sha256": "3bf4ece4385abd0b2efa67454a3c5633e764c0c7c91b8fc691ceb97eacb964c1",
+      "bytes": 839,
+      "modified_at": "2026-10-26T09:51:07.049047+00:00",
+      "read_at": "2026-10-27T10:01:37.718088+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-003/visual-review.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-003/visual-review.json",
+      "sha256": "3ea435164a18a7d2a9d08049aa02c0d9a7c19515f19327c098372031bf76b5e5",
+      "bytes": 1023,
+      "modified_at": "2026-10-26T09:51:07.043010+00:00",
+      "read_at": "2026-10-27T10:01:37.719083+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/RESUME.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/RESUME.md",
+      "sha256": "1b7a5a907bebfed897a3d574f08a283437deb8f58d5eb268a564e70f95eeeac9",
+      "bytes": 1872,
+      "modified_at": "2026-10-27T00:37:12.248376+00:00",
+      "read_at": "2026-10-27T10:01:37.721483+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/arm-reference.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/arm-reference.json",
+      "sha256": "7439fa3efe2c26148629a509e91417220e5c36b13df789e92613f15d67bea597",
+      "bytes": 2727,
+      "modified_at": "2026-10-26T09:51:03.769001+00:00",
+      "read_at": "2026-10-27T10:01:37.722988+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/evaluation-gates.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/evaluation-gates.json",
+      "sha256": "c5ae3019c85b9d93d5d5698538eec13e0e2f3cf9d2426801334d53d5a4e95459",
+      "bytes": 3150,
+      "modified_at": "2026-10-27T01:08:44.186389+00:00",
+      "read_at": "2026-10-27T10:01:37.724979+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/training-gates.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/training-gates.json",
+      "sha256": "476a09b56ec7e78c1c275edd0b8afa714ecaf49e2f01a2025039e8f876f8080a",
+      "bytes": 498,
+      "modified_at": "2026-10-27T01:00:42.457268+00:00",
+      "read_at": "2026-10-27T10:01:37.726970+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/verdict.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/verdict.md",
+      "sha256": "3f7ea25a6702ef2fe1f86599a80519aac4d3ab67382fc24357590b13ed2d86e5",
+      "bytes": 1277,
+      "modified_at": "2026-10-27T01:08:43.925611+00:00",
+      "read_at": "2026-10-27T10:01:37.727966+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/visual-review.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261026-004/visual-review.json",
+      "sha256": "4f2ee2d004a09cfe68ebe759d6533fb83e6f39be281af94c7e9626dc8a5999c0",
+      "bytes": 1132,
+      "modified_at": "2026-10-27T01:08:43.913663+00:00",
+      "read_at": "2026-10-27T10:01:37.729956+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261027-001/RESUME.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261027-001/RESUME.md",
+      "sha256": "e0cafa8b721c8cc4d94b9b2122fbad4d4378d3aca0aeb71b504e7caa17c0c667",
+      "bytes": 1296,
+      "modified_at": "2026-10-27T01:11:16.787396+00:00",
+      "read_at": "2026-10-27T10:01:37.730952+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261027-001/continuation-check.log",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261027-001/continuation-check.log",
+      "sha256": "5216defab2b7a42ed71e158c163581d04c3ff0148d781ae99593b696c2512003",
+      "bytes": 1072,
+      "modified_at": "2026-10-27T01:09:11.294478+00:00",
+      "read_at": "2026-10-27T10:01:37.732772+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261027-001/gm-run.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261027-001/gm-run.json",
+      "sha256": "b63c9a4d57dae227514083ef079ffacd26eff5fa4619bbb54cecea03da31d6fa",
+      "bytes": 115,
+      "modified_at": "2026-10-27T01:10:18.219625+00:00",
+      "read_at": "2026-10-27T10:01:37.734765+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/experiments/exp-20261027-001/impl-checklist.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/experiments/exp-20261027-001/impl-checklist.md",
+      "sha256": "84dc0af260a46c28470821e69ee5f7ff6d66e0598d8f0d28a3c2ce4812961944",
+      "bytes": 729,
+      "modified_at": "2026-10-27T01:10:21.647029+00:00",
+      "read_at": "2026-10-27T10:01:37.735761+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/finish_round.ps1",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/finish_round.ps1",
+      "sha256": "ab4c399c9d95b254ef3bb4df78b297050e467afcac559107ca9cdda2e206f6c1",
+      "bytes": 5697,
+      "modified_at": "2026-10-27T01:15:19.519618+00:00",
+      "read_at": "2026-10-27T10:01:37.737602+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/launch_round.ps1",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/launch_round.ps1",
+      "sha256": "bc9bb03659f2b96bf3a1d278cc4da4ee26e58cb376e7c9a899c197e8448260bf",
+      "bytes": 3643,
+      "modified_at": "2026-10-27T01:09:53.727906+00:00",
+      "read_at": "2026-10-27T10:01:37.739596+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/loop.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/loop.json",
+      "sha256": "338fe0da3270ebe578677e757c7598e55622177d22b838ee3892c87a8ef472a8",
+      "bytes": 549,
+      "modified_at": "2026-10-27T01:10:18.243520+00:00",
+      "read_at": "2026-10-27T10:01:37.741289+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/memory.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/memory.md",
+      "sha256": "640230050fe196479e176df6969a03ac78d832b8b1cfc67031e4f2530f5dbfc9",
+      "bytes": 4072,
+      "modified_at": "2026-10-27T01:08:43.956475+00:00",
+      "read_at": "2026-10-27T10:01:37.742253+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/monitoring-policy.json",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/monitoring-policy.json",
+      "sha256": "66d67fd858a8bfe44f08c90ead5ba08cea996787db880ef9f74e024156867124",
+      "bytes": 734,
+      "modified_at": "2026-10-27T01:02:15.733470+00:00",
+      "read_at": "2026-10-27T10:01:37.744245+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/run_round_eval.py",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/run_round_eval.py",
+      "sha256": "308b951a85973add16e39235961609c09eac5eeb2788fee56f2c58d03461dd04",
+      "bytes": 3115,
+      "modified_at": "2026-10-26T07:42:26.837739+00:00",
+      "read_at": "2026-10-27T10:01:37.745241+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/score_upright.py",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/score_upright.py",
+      "sha256": "41820adbada14e130896ab5cbbff403fb16d980826a2a4ea93aab8e66a21cfb7",
+      "bytes": 4372,
+      "modified_at": "2026-10-27T01:06:56.686630+00:00",
+      "read_at": "2026-10-27T10:01:37.747233+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/summarize_training.py",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/summarize_training.py",
+      "sha256": "d01fc5c54440c969029c207f3e28ba22b065a1e767382af2a20ee6c9d87f75ff",
+      "bytes": 2610,
+      "modified_at": "2026-10-27T00:38:05.245176+00:00",
+      "read_at": "2026-10-27T10:01:37.755452+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/.oma/watch_round.ps1",
+      "path_from_workspace": "oma-runs/hugwbc-g1/.oma/watch_round.ps1",
+      "sha256": "909fe832d36110b00120612c86a651296f1d8bee2f4f5a79a49b3ced3632238c",
+      "bytes": 3636,
+      "modified_at": "2026-10-27T01:02:15.728491+00:00",
+      "read_at": "2026-10-27T10:01:37.756452+08:00"
+    },
+    {
+      "path_from_docs": "../../oma-runs/hugwbc-g1/README.md",
+      "path_from_workspace": "oma-runs/hugwbc-g1/README.md",
+      "sha256": "16d793bc06e64a72afe77073e52e9876b7e1827e46347ba72a4865e621b52d4c",
+      "bytes": 1066,
+      "modified_at": "2026-10-27T01:11:16.801020+00:00",
+      "read_at": "2026-10-27T10:01:37.758444+08:00"
+    },
+    {
+      "path_from_docs": "../AGENTS.md",
+      "path_from_workspace": "oh-my-algorithm/AGENTS.md",
+      "sha256": "5b2fd0db3962f72adad944c585d09e7e72a22a64a1cebc8f3a1cfd20c616cf85",
+      "bytes": 8306,
+      "modified_at": "2026-09-28T01:28:32.375540+00:00",
+      "read_at": "2026-10-27T10:01:37.760435+08:00"
+    },
+    {
+      "path_from_docs": "../skills/consolidate/SKILL.md",
+      "path_from_workspace": "oh-my-algorithm/skills/consolidate/SKILL.md",
+      "sha256": "a5c9e435c5bda45b006156841fda8d8417af890537d4caa84a7f005fa228474e",
+      "bytes": 7337,
+      "modified_at": "2026-09-28T01:23:16.147693+00:00",
+      "read_at": "2026-10-27T10:01:37.762065+08:00"
+    },
+    {
+      "path_from_docs": "../skills/train/SKILL.md",
+      "path_from_workspace": "oh-my-algorithm/skills/train/SKILL.md",
+      "sha256": "81ae2db2a9427b28e4892b2a3205518f932390ef83ba3131a930bfee91ea7f6f",
+      "bytes": 7241,
+      "modified_at": "2026-09-28T01:23:39.879711+00:00",
+      "read_at": "2026-10-27T10:01:37.763052+08:00"
+    },
+    {
+      "path_from_docs": "../skills/tune/SKILL.md",
+      "path_from_workspace": "oh-my-algorithm/skills/tune/SKILL.md",
+      "sha256": "1770b3fe051ae09ca7900226037e0eb3dc1eea358bfa396fceee7c2e3de6ca5f",
+      "bytes": 5220,
+      "modified_at": "2026-09-24T07:28:03.314114+00:00",
+      "read_at": "2026-10-27T10:01:37.765042+08:00"
+    },
+    {
+      "path_from_docs": "../src/commands/resume.js",
+      "path_from_workspace": "oh-my-algorithm/src/commands/resume.js",
+      "sha256": "9ddf87a431732ebcb007d89061aad6b38a6755329dda37f9ce0f06922145c52e",
+      "bytes": 19759,
+      "modified_at": "2026-09-23T09:06:18.949607+00:00",
+      "read_at": "2026-10-27T10:01:37.766037+08:00"
+    }
+  ]
+}

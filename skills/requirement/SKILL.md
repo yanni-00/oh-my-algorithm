@@ -1,32 +1,22 @@
 # Skill: $requirement
 
-**Purpose**: Establish the complete context for robot algorithm development. Uses a benchmark paper as the primary information anchor to ground requirements in literature, then runs a minimal targeted interview to capture project-specific constraints — including the robotics-critical fields that papers rarely state explicitly.
+**Purpose**: 将用户意图转成可观察的交付行为、任务边界与验收证据。论文提供方法和外部事实；项目目标由用户指令确定。支持首次澄清及循环中的理解纠正、细节补充和目标变更。
 
 **Gate in**: None. This is the entry point of the OMA lifecycle.
-**Standalone entry**: Always allowed. If no paper is available, ask for 3 fields: task description, primary metric, hardware target.
+**Standalone entry**: Always allowed. 从已有上下文提取交付行为、目标平台和验收方式，只问影响当前路线的缺项；无论文也可建立任务目标。
 **Gate out**: Creates two locked artifacts:
 - `.oma/knowledge.md` — external literature knowledge (read-only after this skill)
-- `.oma/requirements.md` — project constraints and success criteria (gate chain source)
+- `.oma/requirements.md` — 版本化交付目标、确认来源、覆盖表与成功标准（gate chain source）
 
 ---
 
 ## Overview
 
-Traditional requirement gathering starts from nothing and relies entirely on the user articulating their problem space. This skill inverts that: the benchmark paper does most of the information work first. By the time the targeted interview begins, most fields in `requirements.md` are already pre-populated from the paper — the user only needs to confirm or override.
+先读 [目标对齐规约](goal-alignment.md)。所有模式均采用：正式投入前确认交付含义、首次行为可见时确认方向、中途修订时确认影响范围。已有明确指令即可作为确认依据，不重复索要同一授权。
 
-```
-Paper (PDF)
-    ↓
-Phase 1: Extract 6 key sections from paper
-    ↓
-Phase 2: Synthesize → knowledge.md
-    ↓
-Phase 3: Pre-fill requirements.md draft from knowledge.md
-    ↓
-Phase 4: Targeted interview — confirm deltas only (≤6 questions)
-    ↓
-Phase 5: Lock both artifacts → open gate to $design
-```
+- **首次需求**：先读上下文和项目资产；有论文走 Phase 1–2，无论文从项目实际资料形成 knowledge.md，缺外部知识明确写未知，再走 Phase 3–5。
+- **已锁定目标的补充 / 纠正**：直接走 Phase 6，保留旧版本和实验，不重新抽论文或启动完整问卷。
+- **数值来源**：区分用户要求、项目实测、论文事实和工程设置；无依据写未知，不从通用惯例补硬件参数、费用或用户阈值。
 
 ---
 
@@ -132,209 +122,74 @@ Directions the paper explicitly found not to work:
 ```
 
 **Quality check before proceeding:**
-- [ ] Evaluation Protocol section contains at least one concrete metric value (a number from the paper).
+- [ ] Evaluation Protocol 中已报告数值逐项有论文出处；未报告时明确写未报告，不编数值以补齐模板。
 - [ ] Known Limitations has at least one entry (if the paper has none, note "paper reports no limitations").
-- [ ] Algorithm Landscape covers ≥2 algorithm families.
+- [ ] Algorithm Landscape 只包含已查证的方法；未提供足够材料时写明范围，不虚构方法以满足条数。
 
-If any check fails, re-read the relevant section more carefully before continuing.
-
----
-
-## Phase 3 — Pre-fill requirements.md draft
-
-Using `knowledge.md`, produce a draft of `.oma/requirements.md` with every field that can be inferred from the paper pre-populated. Mark each field's source explicitly.
-
-Source tags:
-- `[from paper]` — directly taken from paper's Experiments section
-- `[proposed]` — reasonable inference from paper context, not explicitly stated
-- `[NEEDS USER INPUT]` — cannot be inferred, must be answered in Phase 4
-
-```markdown
-# Requirements — {project name}
-_Created: {date}_
-_Status: DRAFT — pending Phase 4 confirmation_
-
-## Problem Definition
-- Task type: {value} [from paper]
-- Input: {value} [from paper]
-- Output: {value} [from paper]
-
-## Data
-- Source: {paper's dataset name} [from paper] → confirm: same dataset or different?
-- Size: {from paper or "unknown"} [from paper / NEEDS USER INPUT]
-- Split: {from paper or proposed} [from paper / proposed]
-- Known issues: [NEEDS USER INPUT]
-- Data version: [NEEDS USER INPUT]
-
-## Success Criteria
-| Metric | Baseline | Threshold (deploy gate) | Stretch |
-|--------|----------|------------------------|---------|
-| {paper's primary metric} | {paper's best result} [from paper] | [NEEDS USER INPUT] | [NEEDS USER INPUT] |
-
-## Constraints
-- Compute budget: [NEEDS USER INPUT]
-- Seeds per config: 3 [proposed]
-- Inference latency: [NEEDS USER INPUT]
-
-## Evaluation Protocol
-- Held-out test set: {from paper or proposed} [from paper / proposed]
-- Primary ranking metric: {paper's primary metric} [from paper]
-
-## Non-Goals (this cycle)
-- [NEEDS USER INPUT]
-```
-
-Count the `[NEEDS USER INPUT]` fields — these drive the Phase 4 interview. There should be ≤6 of them. If more, look harder at the paper to fill them.
+若材料与记录不一致，回查来源；原文确实没有的信息保留缺项，不将论文基线自动转成项目成功标准。
 
 ---
 
-## Phase 3b — Robotics Platform Fields (always required for robot projects)
+## Phase 3 — Draft the delivery contract
 
-After the base requirements.md is drafted, append a `## Robot Platform` section. These fields are almost never stated in papers — they must come from the user. However, keep it to ONE focused question if most can be inferred from context.
+使用 `templates/requirements.md`（安装后为 `.oma/templates/requirements.md`），结合 [目标对齐规约](goal-alignment.md) 填写；优先复用已存在的用户指令与项目数据。
 
-```markdown
-## Robot Platform
+1. 用用户能判断的行为复述最终交付：输入 / 控制方式、期望行为、阶段 / 工况和持续运行需求。
+2. 标明算法 / 控制分工、交付环境、质量要求、可接受不足及非目标。只展开会影响路线的选择。
+3. 建立“目标 → 协议 → 实际指标 / 视觉证据”的覆盖表；软件接入、短演示与总体能力分别标注。
+4. 每个关键结论保留来源。论文指标是外部参考，不能代替用户目标或自动成为部署阈值；暂不能量化的形态要求保留人工 / 视频验收。
 
-### Hardware Target
-- Robot model / platform: [NEEDS USER INPUT]  # e.g. "Unitree Go2", "custom 12-DoF biped"
-- DoF count: [NEEDS USER INPUT / from paper]
-- Joint type: [NEEDS USER INPUT]  # revolute / prismatic / mixed
-- Actuation: [NEEDS USER INPUT]  # servo / hydraulic / SEA
+## Phase 3b — Robot platform evidence
 
-### Sim Environment
-- Primary sim: [NEEDS USER INPUT]  # MuJoCo / Isaac Gym / Isaac Lab / Gazebo / PyBullet
-- Sim physics dt: [from paper / proposed: 0.005s]
-- Control frequency (policy Hz): [NEEDS USER INPUT]  # e.g. 50 Hz
-- Sim-to-real gap concern level: [NEEDS USER INPUT]  # low / medium / high
+机器人项目从实际配置 / URDF / 资产与已确认指令提取 robot、DoF、仿真器、控制周期、观测 / 动作、执行器及部署约束，逐项标来源。不能把论文机器人、典型 PD、默认频率或惯例随机化范围当作本项目事实。
 
-### Observation & Action
-- Observation space: [from paper / NEEDS USER INPUT]
-  # Standard proprioceptive: joint pos (n), joint vel (n), base orientation (4 or 3),
-  #   base ang vel (3), projected gravity (3), velocity command (3), last action (n)
-- Action space: [from paper / NEEDS USER INPUT]  # joint positions / torques / velocities
-- Action scale: [from paper / proposed: 0.25 rad for position control]
-- History length (frame stack): [from paper / proposed: none]
+缺失字段标未知及其影响：阻碍当前实现 / 训练的字段优先核查；只有用户能决定且影响路线的选择才询问。与当前仿真阶段无关的部署细节可保留待验，不为填满模板阻塞独立工作。
 
-### Training Regime
-- Algorithm family: [NEEDS USER INPUT]  # PPO / SAC / TD3 / other
-- Episode length: [from paper / NEEDS USER INPUT]  # seconds
-- Curriculum: [from paper / proposed: none initially]  # flat → terrain / easy → hard
+## Phase 4 — Targeted alignment
 
-### Deployment Constraints
-- Max policy inference latency: [NEEDS USER INPUT]  # must fit within 1/control_hz
-- Onboard compute: [NEEDS USER INPUT]  # e.g. "Jetson Orin 16GB", "NUC i7"
-- Communication interface: [NEEDS USER INPUT]  # ROS2 / custom UDP / CAN
+先向用户给出简短的行为复述和已知边界；只问会改变路线、验收或授权范围的未决选择，并给推荐及理由。
 
-### Sim2Real Gap Risks (pre-identified)
-- Actuator model accuracy: [proposed: medium — PD gains may differ ±20%]
-- Ground contact model: [proposed: medium — real floor friction varies]
-- Sensor noise: [proposed: medium — IMU and encoder noise to characterize]
-- Payload variation: [NEEDS USER INPUT]  # expected mass range
-```
+- 论文复现 / 同架构功能适配 / 方法探索，从用户已有表达判断，不能只按数据集是否相同推断；不清楚且影响方案时才问。
+- 机器人行为任务尤其检查固定轨迹与指令闭环、纯策略与允许参考控制、短段演示与持续能力是否有歧义。无需给每个任务机械套用全部问题。
+- 普通实现细节自主决定，不向用户派发长规格表。未知数值先查项目数据，不能让用户随意给阈值替代事实。
+- 当前指令已明确的内容直接记录来源；没有新的未决选择时直接继续。未答复不是同意，也不能把工程提案标为用户已确认。
 
-**Interview strategy for robot fields**: Ask as ONE bundled question:
-> "For the robot platform section, please confirm: (1) robot model + DoF, (2) sim environment (MuJoCo / Isaac?), (3) policy control frequency (Hz), (4) onboard compute for deployment."
+影响路线的未决选择解决前，只推进不依赖该选择、已有授权的工作。方向验收安排在首次有效行为可见时，不要求在没有行为产物时先获得视觉通过。
 
-All other robot fields can be proposed/defaulted from the paper or reasonable robotics conventions.
+## Phase 5 — Lock the current version
 
----
+### 5a. Knowledge
 
-## Phase 4 — Targeted Confirmation Interview
+保留 knowledge.md 的外部事实及缺项，设为 `Status: LOCKED`；无论文时明确“项目资料 / 无论文”，不生成虚构论文结论。后续意图修订不改论文知识。
 
-Only ask about `[NEEDS USER INPUT]` fields plus one mandatory framing question. Ask them in order, one at a time.
+### 5b. Requirements
 
-**Mandatory framing question (always ask first):**
+- 保存当前需求版本、交付复述、用户来源、未决问题、覆盖表和首次方向验收安排。
+- `LOCKED` 表示当前有效依据；锁定前解决影响本阶段正式投入的路线歧义。非阻塞未知保留来源 / 后续核查点，不能靠删标签伪造已确认。
+- 保留事实 / 提案 / 用户要求的来源标签。阈值按项目目标与实际依据制定，不要求高于论文结果，也不要求所有自然度目标立即数值化。
+- 将版本及交付锚同步到任务卡 §0，覆盖与判定写入 §2 / §6；不另造平行目标账本。任务卡尚未创建时由后续 design 填写。
+- 既有需求已 LOCKED 但缺新增字段时，增量补齐可确定内容，只问影响本次决定的真实缺项；不机械重启旧任务。
 
-> The paper evaluated on **{dataset}** using **{metric}** and achieved **{value}**.
-> Are you trying to: (A) replicate this exact setup, (B) use this as a reference but apply to your own data/domain, or (C) beat this result on the same benchmark?
+### 5c. Memory and checks
 
-This single question resolves the most common misalignment between paper protocol and project intent.
+memory.md 不存在时按现有模板初始化，真实论文 Dead Ends 标明出处；无资料则留空。锁定前核查：
 
-**Then ask only the remaining `[NEEDS USER INPUT]` fields**, in this order:
+- 交付行为、控制边界与确认来源是否一致，路线关键歧义是否已解决。
+- 覆盖表是否明确当前轮范围与未覆盖项，首次方向验收是否有计划 / 既有来源。
+- 每个数值是否有实际出处或明确工程设置标签；平台参数与本次实现是否相符。
+- 目标与部署授权是否分开；未解决的后续字段是否仍显式可见。
 
-1. **Compute budget**: "What is your GPU budget — max hours per experiment, and total for this development cycle?"
-2. **Data / Sim env**: "Which simulation environment are you using, and are you using the paper's exact setup or a custom variant?"
-3. **Threshold**: "Based on the paper's {metric} = {value}, what threshold must you reach to consider this cycle successful?"
-4. **Robot platform**: "Robot model, DoF, policy control frequency (Hz), and onboard compute for deployment?" (single bundled question)
-5. **Non-goals**: "What is explicitly out of scope for this cycle? (This prevents scope creep during tuning.)"
-6. **Latency**: "What is the maximum policy inference latency allowed on the target hardware?"
+完成时简短报告：当前需求版本、交付行为、有效确认来源、未覆盖项 / 下一方向验收点。随后按既有授权进入设计，不为相同目标再次索要确认。
 
-Do NOT ask questions whose answers are already derivable from the paper. Do NOT ask open-ended "tell me about your problem" questions — the paper already answered those.
+## Phase 6 — Incremental correction or revision
 
----
+按 [目标对齐规约](goal-alignment.md) 分清理解纠正、细节补充、目标变更；可按条目分类，不把 agent 误读全部记成用户改需求。
 
-## Phase 5 — Lock Outputs
+1. 读取当前版本、用户原意与实验范围；保留修订前受影响文字，登记来源、分类、差量、适用起点和设计 / 实验 / 协议影响。
+2. 更新 requirements.md 与任务卡中的有效目标及覆盖；受影响设计 / 未来训练计划重新对齐。已有明确修订指令即为依据，不重问原访谈。
+3. 原登记实验按原冻结门回填，另外标记对新目标的适用性或协议缺陷；不追溯造成功，不删除旧证据，不手改 decision_log。
+4. 当前在跑任务的继续 / 停止按实际授权处理；目标修订本身不等于取消训练。方向认可、版本接受、总体收束和真机批准分别记录。
 
-### 5a. Finalize knowledge.md
+## Standalone entry
 
-Replace the draft header with:
-```
-_Status: LOCKED — do not modify after $requirement completes_
-```
-
-Transfer the "Dead End Seeds" section note to a comment — `$consolidate` will move these into `memory.md` on the first run.
-
-### 5b. Finalize requirements.md
-
-Replace all `[from paper]`, `[proposed]`, `[NEEDS USER INPUT]` tags with the confirmed values. Replace `DRAFT` status with `LOCKED`.
-
-Add a provenance footer:
-```markdown
----
-_Provenance: knowledge.md (paper extraction) + user confirmation (Phase 4 interview)_
-_Locked by: $requirement on {date}_
-_Next step: run $design_
-```
-
-### 5c. Initialize memory.md Dead End Seeds
-
-If `.oma/memory.md` does not yet exist, create it from the template and pre-populate the Dead Ends table with entries from `knowledge.md`'s "Dead End Seeds" section. Mark each with source `[from paper]`.
-
-### 5d. Sanity checks before completion
-
-- [ ] `knowledge.md` contains a concrete metric value from the paper (not just a field name).
-- [ ] `requirements.md` has zero `[NEEDS USER INPUT]` tags remaining.
-- [ ] The threshold in requirements.md is strictly above the paper's reported baseline (if not, ask user to clarify).
-- [ ] `memory.md` has been initialized (even if Dead Ends table is empty).
-- [ ] `Robot Platform` section is complete with at minimum: robot model, sim env, control_hz, onboard compute.
-- [ ] Control frequency is consistent with inference latency constraint (policy network must fit in 1/control_hz seconds).
-- [ ] `deploy/deploy-config.json` control_hz field matches this value — copy it now if the file exists.
-
----
-
-## Completion Signal
-
-Report:
-```
-Requirements locked.
-
-  knowledge.md:    {N} algorithm families mapped, {N} limitations extracted,
-                   evaluation protocol grounded in {paper title}
-  requirements.md: threshold = {metric} ≥ {value}, compute budget = {GPU-hrs}
-  memory.md:       {N} Dead End seeds pre-loaded from paper
-
-  Robot Platform:
-    Robot:         {model}
-    Sim:           {sim environment}
-    Control Hz:    {hz} Hz  (inference budget = {1000/hz:.1f} ms)
-    Hardware:      {onboard compute}
-    Sim2Real risk: {low/medium/high}
-
-Gate to $design is now open.
-```
-
----
-
-## Standalone Entry Protocol
-
-If `.oma/standalone.json` exists when this skill is loaded:
-
-```
-⚠️ STANDALONE MODE — entering $requirement directly (no prior gates required).
-```
-
-No context files are required for `$requirement` — it always starts from scratch. Ask the user:
-
-> "I'll run the requirements session now. Do you have a benchmark paper to anchor the requirements? If yes, run `oma extract --paper path.pdf` first, or paste the abstract + experiments section here. If no, tell me: (1) task description, (2) primary metric, (3) robot platform."
-
-Proceed with whatever information is provided. Do not block on a paper.
+同样使用最小交付契约和增量路径；不阻塞于论文缺失、不从零重问已有目标。Standalone 免前置文档门不等于可以假定用户意图、行为验收或执行授权。

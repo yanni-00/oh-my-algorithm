@@ -18,7 +18,7 @@ OMA 不是框架，不是库。它是一套**开发工作流协议**：用结构
 
 - **门控生命周期**：六个标准开发阶段，前置条件检查确保不跳步骤
 - **单阶段直入**：`oma go <stage>` 绕过门控直接进入任意阶段
-- **全局经验库**：`oma xp` 跨项目积累 design/tune/deploy 经验；索引与内容分离，Codex 先扫索引再按需读全文
+- **团队训练经验库**：`oma xp` 复用共享 lessons 正文与原生索引，先检索再按需读；OMA 编排机制留在基座
 - **机器人 RL 优先**：控制频率、自由度、Sim2Real gap、奖励函数设计是一等公民
 - **Gradmotion 原生集成**：gm CLI、Isaac GYM 镜像、A10 GPU 任务创建规范内置
 - **零外部依赖**：CLI 仅使用 Node.js 内置模块
@@ -55,6 +55,10 @@ oma setup
 ```
 
 `oma setup` 会创建 `.oma/` 目录结构并引导你完成初始配置。
+
+新 loop 的 CLI、技能、模板须来自同一基座：初始化后运行 `oma doctor --installation --json`。检查按实际源码指纹和安装内容比较；普通 setup 保留已有文件并报告不一致，审阅后使用 `--force` 替换工具资产，需求、memory 和运行状态保留。若直接引用本地基座，应使用该目录的 `node <基座绝对路径>/bin/oma.js` 执行 setup 及后续命令，避免全局 `oma` 仍指向旧安装。
+
+正式训练沿用一个 `oma run preflight --exp-ref <id> --json`：先核对安装，再核对同环境 / 资产 / 控制链的真实最小训练、新权重下载加载与反馈回放证据，以及启动额度和账号绑定。首次接入只能使用有上限的 probe；来源缺失或未知不放行正式训练。云任务先用 `oma run bind-account --exp-ref <id>` 选择并绑定有实际足额依据的账号，所有平台操作使用该账号的子进程环境，不改全局登录。字段与适配边界统一见 [执行规约](skills/train/execution.md)。
 
 ### 2. 启动 Codex 并开始需求阶段
 
@@ -117,7 +121,7 @@ oma setup -p cursor       # 适配 Cursor
 4. `.oma/` 状态目录与 CLI（`oma go` / `status` / `doctor` 等）完全不变；
 5. `.gitignore` 默认忽略 OMA 生成的 `.cursor/rules/oma-core.mdc`、`.cursor/skills/`（保持私有，不影响你自己的 `.cursor/` 文件）。
 
-skill 的 `description` 文案由 `configs/cursor-skill-meta.json` 维护，可按需改触发话术。
+skill 的 `description` 文案由 `configs/skill-meta.json` 维护，可按需改触发话术。
 
 ---
 
@@ -161,91 +165,29 @@ oma go off                  # 关闭 standalone，恢复门控
 
 ---
 
-### `oma xp` — 全局经验库
+### `oma xp` — 团队公共训练经验
 
-跨项目积累 design / tune / deploy 三个阶段的成功经验，存储于 `~/.oma/`。
+公共经验只指算法、观测、奖励、数据、控制、训练和评测等可复用技术结论。项目原始记录留在 `.oma/memory.md`；OMA 编排机制留在基座 docs / 代码。
 
-#### 存储结构
+默认路径由 `configs/experience.json` 的 `lessons_dir` 指向：
+`D:/工作资料/02机器人/01F1项目/4_locomotion-lab_gitlab/experience/lessons/`。
+实例可在 `.oma/config.json` 配置 `experience.lessons_dir` 覆盖；路径不可用时明确报错，不回退个人目录。
 
-```
-~/.oma/
-  xp-index.json          ← 轻量索引（id / name / description / stage / tags）
-  experiences/
-    deploy-001.md        ← 每条经验一个 Markdown 文件，人类可直接编辑
-    deploy-002.md
-    design-001.md
-```
-
-**索引与内容分离**：Codex 先读 `xp-index.json` 快速判断哪些经验相关，再按需读具体 `.md` 文件——避免经验库增大后每次都加载全部内容。
-
-#### 两步工作流（推荐）
-
-经验的录入分两步，内容由 Codex 生成、归档由 CLI 完成：
-
-**Step 1 — 在 Codex 中生成草稿**
-
-在 Codex 对话中输入（关键词触发 `xp-generate` 协议）：
-
-```
-oma xp --generate "帮我把本次 ankle kd 调参的结论整理成经验，要包含前后参数对比"
-```
-
-Codex 读取当前会话上下文（`.oma/` 状态文件、本次对话内容），生成结构化草稿文件到当前目录，例如 `ankle_kd_tuning_experience.md`，并告知下一步命令。
-
-**Step 2 — 用户确认后 CLI 归档**
-
-检查草稿内容，满意后运行：
+使用团队现有分类、原生 YAML frontmatter、`lessons_index.json` 与 `LESSONS_LIFECYCLE.md`，不建立平行 XP 索引。索引在 lessons 所属仓库根目录；正文在 reward_design / training_dynamics / sim_to_real 下。
 
 ```bash
-oma xp add --file ankle_kd_tuning_experience.md \
-           --name "ankle-kd-tuning" \
-           --description "将 ankle kd 从 2.0 降至 0.8 消除 20Hz 颤振" \
-           --stage deploy
+oma xp index --format md
+oma xp search "normalization" --category training_dynamics
+oma xp show training_dynamics/single_variable_attribution
+oma xp add --file lesson.md --description "有证据和适用范围的训练结论"
+oma xp validate
 ```
 
-CLI 自动从文件解析背景/核心经验/结果等字段，分配 ID，归档到 `~/.oma/experiences/`，更新全局索引。原草稿文件保留在原位置。
+`add` 要求原生 frontmatter、出处和索引摘要，调用团队现有校验器，保留原稿；旧交互式个人 XP 格式退出。`--stage design/tune/deploy` 分别作为上述分类的兼容别名；`--format json` 输出原生条目及只读派生 ID。
 
-#### Codex 查阅流程
+新增会检查重复并同步正文 / 既有索引；索引锁与新鲜度检查复用 OMA 原子更新。修订或作废按团队生命周期处理，直接 delete / tag 禁用；旧 reindex 仅作为 validate 的只读兼容别名，避免重建时丢失 summary / 审计信息。所有操作均不自动提交或推送 Git。
 
-```bash
-# Step 1：扫索引（只读 xp-index.json，轻量）
-oma xp index --stage deploy --format md
-
-# Step 2：读相关经验的完整内容
-oma xp show deploy-001
-
-# 有明确关键词时：两阶段搜索（索引命中 + 全文）
-oma xp search "ankle chatter" --stage deploy
-```
-
-#### 完整命令参考
-
-```bash
-# 归档经验
-oma xp add --file ankle_kd_experience.md --name "ankle-kd-tuning" \
-           --description "降低 ankle kd 消除颤振" --stage deploy   # 文件模式（推荐）
-oma xp add --stage deploy --name "..." --description "..."          # 纯 flag 模式
-oma xp add --stage tune                                             # 纯交互模式
-
-# 标签管理
-oma xp tag deploy-001 biped locomotion    # 为已有经验追加标签
-
-# 查阅
-oma xp index --format md                  # 扫轻量索引（Codex 入口）
-oma xp index --stage deploy --tag ankle --format md
-oma xp show deploy-001                    # 读单条完整内容
-oma xp search "reward hacking"            # 两阶段全文搜索
-oma xp search "biped latency" --stage deploy
-
-# 维护
-oma xp delete tune-003
-oma xp reindex                            # 从 experiences/*.md 重建索引
-```
-
-**经验条目字段**（索引中）：`id` / `name` / `stage` / `robot_type` / `task` / `description` / `tags`  
-**经验文件完整字段**：以上全部 + `背景` / `核心经验` / `结果` / `来源项目`
-
-**质量原则**：只存已验证的成功路径；`description` 一句话让 Codex 判断相关性，要具体（"将 ankle kd 从 2.0 降至 0.8"，不是"优化了参数"）；`outcome` 优先量化；`tags` 必含机器人类型和任务类型。
+train / tune 的阶段整理应主动调用 consolidate，无须等待 human 再发起。consolidate 更新 memory 后检查公共训练候选并报告“已入库 / 修订 / 无新增 / 证据不足”等实际结果；不是把所有 memory 条目自动搬入团队库。真实流程遵守仍由执行 agent 负责。
 
 ---
 
@@ -492,11 +434,9 @@ your-robot-project/
 │
 └── [你的机器人代码文件]        # 原工程文件，不受 OMA 污染
 
-~/.oma/                        # 全局经验库（跨项目共享）
-  ├── xp-index.json            # 轻量索引（id / name / description / stage / tags）
-  └── experiences/
-      ├── deploy-001.md        # 每条经验一个 Markdown 文件
-      └── ...
+team-lab/                     # 配置的团队共享仓库
+  ├── lessons_index.json       # 既有唯一训练经验索引
+  └── experience/lessons/      # 分类正文与团队生命周期
 ```
 
 ---
@@ -579,11 +519,11 @@ Codex CLI 已经解决了工具调用、代码执行、文件编辑的基础设�
 **为什么每个阶段要写文件？**
 `.oma/*.md` 文件是跨 Codex 会话的状态记忆。Codex 无法记住上次对话，但可以读取文件。OMA 把"记忆"外化为结构化文档，让每次 Codex 会话都有完整上下文。
 
-**为什么经验库是全局的？**
-`~/.oma/` 跨项目积累，不绑定单个仓库。在二足机器人项目 A 里发现的奖励函数技巧，在四足项目 B 里同样可以参考。越用越有价值。
+**为什么公共训练经验放团队仓库？**
+训练结论由组内通过 GitLab 共享和追溯；项目 memory 保留原始上下文，公共条目给明确适用范围，不把个人目录当团队真源。
 
 **为什么经验库索引与内容分离？**
-`xp-index.json` 只存 name + description + tags，让 Codex 能用极低成本扫描"有哪些经验"，再决定是否读具体 `.md` 文件的完整内容。随着经验库增长，这个设计让查阅成本保持稳定，不随条目数量线性增长。
+先读团队既有 `lessons_index.json` 的标题、摘要、标签与置信度，再按需读正文；不在 OMA 另建一份索引。
 
 ---
 

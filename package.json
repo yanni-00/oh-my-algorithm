@@ -1,6 +1,6 @@
 {
   "name": "oh-my-algorithm",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Algorithm development workflow orchestration layer for Codex CLI",
   "license": "MIT",
   "type": "commonjs",
@@ -16,9 +16,11 @@
     "skills/",
     "templates/",
     "configs/",
+    "tools/",
     "AGENTS.md"
   ],
   "scripts": {
+    "test": "node --test tests",
     "setup": "node bin/oma.js setup",
     "doctor": "node bin/oma.js doctor",
     "status": "node bin/oma.js status"

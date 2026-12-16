@@ -54,6 +54,27 @@ function readText(p) {
   return fs.readFileSync(p, 'utf8');
 }
 
+// Resolve declared local references without following links/junctions. Only
+// explicitly pinned code sources may opt into paths outside the instance.
+function localPath(cwd, base, ref, externalSource = false) {
+  cwd = path.resolve(cwd);
+  if (typeof ref !== 'string' || !ref.trim()) throw Error('Empty file reference');
+  const name = ref.split('#')[0].replace(/\\/g, '/');
+  if (!name || (!externalSource && path.isAbsolute(name)) ||
+      (/^[A-Za-z][A-Za-z0-9+.-]*:/.test(name) && !(externalSource && /^[A-Za-z]:\//.test(name)))) throw Error(`Local relative path required: ${ref}`);
+  const file = path.resolve(name.startsWith('.oma/') ? cwd : base, name);
+  const rel = path.relative(cwd, file);
+  if (!externalSource && (path.isAbsolute(rel) || rel === '..' || rel.startsWith('..' + path.sep))) throw Error(`Path leaves workspace: ${ref}`);
+  let item = externalSource ? path.parse(file).root : cwd;
+  for (const part of ['', ...path.relative(item, file).split(path.sep).filter(Boolean)]) {
+    if (part) item = path.join(item, part);
+    try {
+      if (fs.lstatSync(item).isSymbolicLink()) throw Error(`Link/junction requires manual review: ${ref}`);
+    } catch (e) { if (e.code !== 'ENOENT') throw e; }
+  }
+  return file;
+}
+
 // Generate the next experiment ID: exp-YYYYMMDD-NNN
 function nextExpId(cwd = process.cwd()) {
   const expDir = OMA.experiments(cwd);
@@ -71,4 +92,4 @@ function nextExpId(cwd = process.cwd()) {
   return `exp-${today}-${String(seq).padStart(3, '0')}`;
 }
 
-module.exports = { OMA, pkgRoot, templatePath, exists, readJSON, readLines, readText, nextExpId };
+module.exports = { OMA, pkgRoot, templatePath, exists, readJSON, readLines, readText, nextExpId, localPath };

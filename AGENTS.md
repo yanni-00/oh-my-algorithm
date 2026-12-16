@@ -1,205 +1,158 @@
-# oh-my-algorithm (OMA)
+# oh-my-algorithm (OMA) v0.2
 
-OMA 是一套**机器人算法开发工作流编排层**，请严格执行相关流程。
-技能文件位于 `.oma/skills/*/SKILL.md`，是各阶段的执行规范；本文件仅作路由合约。
+OMA 是机器人算法开发的**实验循环编排层**：八步循环（S1 检索 → S2 提案 → S3 预注册 → S4 登记 → S5 配置 → S6 执行 → S7 判定 → S8 回填）+ 机器门 + 会话恢复。
+技能文件位于 `.oma/skills/*/SKILL.md`；本文件是**宪法层**：启动协议、门控链、纪律条文、路由合约。
 
-**核心风险**：sim-to-real gap 是每个阶段的首要风险。Reward hacking 是静默失败——高奖励若缺乏物理可信度即为死路。切勿仅凭仿真结果断言策略有效。
+**核心风险**：sim-to-real gap 是每个阶段的首要风险。Reward hacking 是静默失败。切勿仅凭仿真结果断言策略有效。
 
 ---
 
 ## STARTUP PROTOCOL (run before any action)
 
-1. `.oma/standalone.json` exists? → **Standalone Mode** (gates advisory only).
-2. Read `.oma/memory.md` → internalize Dead Ends. Do not re-explore them.
-3. Check gate condition for the requested skill. Blocked gate = stop and report (Normal Mode only).
-4. **Cross-session recovery**:
-   - `.oma/loop.json` exists → an iteration loop is in progress; read `lap` / `stage` / `exp_id` / `hypothesis` and resume that lap at that stage. This is the primary "where was I" pointer for the design↔implement↔train↔tune loop.
-   - `.oma/design-draft.md` exists → `$design` interrupted; resume from Phase 2, skip idea generation.
-   - `.oma/tune-current.json` exists → `$tune` in progress; read `phase` field, resume accordingly.
-   - Scan `trajectory.jsonl` for `"event":"started"` without matching `"completed"/"failed"` → run `gm task info` on each orphaned task.
-5. **Global XP**: `oma xp index --format md` to scan the lightweight index; `oma xp show <id>` only for relevant entries.
+1. **安装一致性与机器恢复扫描**（安装后的任务实例）：
+   ```bash
+   oma doctor --installation --json
+   oma resume
+   ```
+   安装检查未知 / 不一致时，不启动新训练；用指定的同一基座执行 setup。普通安装保留本地文件并报告差异，显式 `--force` 仅替换工具资产，保留需求 / memory / config 业务配置与运行状态；不盲目覆盖本地修改。config.toolchain 记录实际 CLI 源码指纹，不能仅凭版本号或引用路径宣称一致。
+   报告含：模式（standalone？）/ 断点（loop.json）/ 任务卡真源状态（lint）/ orphan 任务处置（决策表+flux 仲裁）/ verdict。
+   `manual` 结论（真源损坏 R-4）→ 停止呼叫人；其余按报告处置后继续。
+2. `.oma/memory.md` → 读取当前有效结论及适用范围；已撤回或被替代的 Dead Ends 不继续约束新决策。
+3. 检查请求 skill 的门控条件（Normal Mode 下阻塞即停）。
+4. 执行与恢复细则：`.oma/skills/train/execution.md`（暂停范围、统一轮次、终态通知与模型交付；以当前权限决定是否重挂，报告不派生云端 stop）。
+5. **团队公共训练经验**：`oma xp index --format md` 读共享 lessons_index，相关才 `oma xp show <id>`；只沉淀算法 / 训练 / 评测 / 控制等技术经验，OMA 编排机制留在基座 docs。路径由 configs/experience.json 或实例 config.experience.lessons_dir 指定，不回退 C 盘个人库。
+
+当前事实以恢复报告与其引用的账本 / 本轮配置 / 结果为准。登记、验收或权限变化后，`oma resume --write-summary` 只读本地真源，刷新 README 与 `.oma/RESUME.md` 的标记区块；手写历史保留，摘要不创建授权。损坏 / 冲突需人工处理时不写摘要，缺层级证据显示未知。
 
 ---
 
-## Gate Chain (two hard gates + a free iteration loop)
+## 实验纪律宪法（血源 loop_agent AGENT_SPEC v0.8，全部强制）
 
-There are **only two hard gates**. Everything between them is a cyclic, data-driven
-loop where `$design`, `$implement`, `$train`, `$tune` are **mutually advisory** — move
-in any direction (including backward: a `$tune` analysis that motivates a `$design`
-change) without tripping a gate.
+### 红线（三条）
+
+1. **上真机须人批准**——唯一执行类红线
+2. **reward 结构性新增**：不偏离任务卡 §0 总目标硬约束即可自主提案（仍须副作用预判）；越界 = 漂移标记；**连续 2 轮越界 → 目标复核门**（人决策，禁止默认补丁推进）
+3. **按授权范围使用预算，启动前足额检查、按任务隔离账号**；不足先选择已核验的足额账号，未知不估算、不改全局登录；连续无实质增益触发**框架反思**，禁止烧算力硬磨
+
+### 约束撤除类改动（罚项/termination/正则的撤除或削弱）
+
+须附**副作用预判**：该约束当前压制哪些行为、撤除后哪些动作失去成本。无预判不出提案。
+
+### 目标对齐（首次需求与循环内修订）
+
+- 按 `$requirement` 的目标对齐规约执行：正式投入前确认交付含义、首次行为可见时确认方向、中途修订时确认影响范围。先复述可观察行为，只问影响路线 / 验收 / 授权的未决选择；已有明确指令不重复索要确认。
+- `.oma/requirements.md` 维护当前目标版本、来源、控制 / 交付边界与逐阶段覆盖表；任务卡 §0 引用同一版本，每轮登记 / config / verdict 绑定本轮范围。论文指标、奖励或代理量不代替用户行为目标。
+- 用户反馈区分理解纠正、细节补充、目标变更；agent 误读不能一概归为用户改需求。`LOCKED` 后走增量修订，保留修订前相关文字及适用实验，不重开完整访谈，不回写旧实验为新目标成功。
+- 方向认可、量化通过、owner 接受版本、总体收束与真机授权分别记录；已有接受版本保护不覆盖。缺失质量证据或 owner 尚未认可时，不宣称相应主观质量 / 总体接受通过，量化子门仍按冻结标准独立报告；不从目标修订派生任务 stop，不从“可用”派生无限优化。
+
+### 收束语义分级（outcome 唯一合法档位）
+
+| 档位 | 条件 |
+|------|------|
+| 命中 / 未命中 | 预注册门逐条对照自然结果 |
+| 未达标 | 单点结果，附 scope |
+| 预算收束 | 止损线触发（**≠证伪**） |
+| owner-tolerance收束 | 指标门未全过但 owner 判可用；须 owner 批准 + 未过门清单 |
+| 证伪 | 三声明齐备（检验广度 ≥2 种子/组合/混变量分离其一 + 单调性论证 + 混变量排除）——`oma decision` lint 机器强制 |
+
+**总目标未达成的收束必须人批准，AI 上报须带明确倾向（推荐+理由），禁止中立罗列。**
+
+### 判定纪律
+
+1. prediction 多维门控（速度类+质量类至少各一）；无 prediction 不提案（机器拒绝登记）
+2. 单变量原则（或预注册声明的功能单元组）
+3. 判定必须引用具体指标数值与数据文件（`tools/play_metrics.py` M1-M9 标准口径）
+4. 边界判定（量化误差内）透明标注；判定方法变更 note 记理由
+5. 存在性/不可能性结论：证据广度不足（<2 种子/组合/混变量分离）只可进 caveat，不得进 lesson 标题
+
+结果层次、事实 / 假设 / 更正、文件生命周期与诊断 / 有限续训的共用细则位于 `.oma/skills/train/review.md`；生成前先复用，临时输入集中本轮 work，收尾用 `oma doctor --artifacts` 检查。复用 results / verdict / memory，不再创建同义账本或按单项排名覆盖接受版本。
+
+### 考核（§7.2，卡收束时机械核算）
+
+- 命中率口径：只核算有效且范围可比的算法轮；prediction 门/分支/机制签名被 outcome 证实=hit；落空或无分支覆盖的意外=miss；混合=0.5；adopted=no 不计分母。行政恢复、接入 / 评测 / 交付故障另记，不凭终判行数混入算法命中率
+- 命中 ≥70% 且流程违规=0 → L2 自主维持；<70% 或违规 ≥1 → 降级（提案须人先认可）；<50% → 暂停该任务类新开线
+- 跨卡累计，写入卡沉淀 note
+
+### 真源与机器门
+
+| 文件 | 角色 | 写入口 |
+|------|------|--------|
+| `.oma/cards/{卡}/decision_log_{卡}.csv` | **唯一轮次真源** | 仅 `oma decision register/backfill`（追加+lint 双硬门，禁手改） |
+| `.oma/trajectory.jsonl` | 事件流镜像（可重建） | 各 skill append；损坏由 `oma resume --apply` 重建 |
+| `.oma/loop.json` | 断点指针 | 进 skill 时 upsert |
+| `.oma/experiments/{exp}/config.json` / `results.json` | 本轮执行绑定 / 分层结果及必要产物引用 | train / tune；终态与交付由 oma run 写入 config |
+| `README.md` / `.oma/RESUME.md` 的 OMA:CURRENT 区块 | 可丢弃重建的当前视图 | oma resume --write-summary；不作为授权或轮次真源 |
+| `.oma/leaderboard.json` / `best.json` | tune 产出 / 部署门 | 仅 `$tune` |
+
+---
+
+## Gate Chain (lifecycle gates + scoped training admission)
 
 ```
-$requirement  →  requirements.md + knowledge.md  (LOCKED)
-        │
-        ▼   ══ HARD GATE (enter loop): requirements.md LOCKED ══
-┌──────────────── ITERATION LOOP  (one lap ≈ one exp_id) ────────────────┐
-│                                                                        │
-│   $design ──→ $implement ──→ $train ──→ $tune                          │
-│      ▲   (delta)   │  (code)    │ (gm)    │ (sweep/analyse)            │
-│      │             │            │         │                            │
-│      └─────────────┴────────────┴─────────┘  data-driven change        │
-│                                                                        │
-│   per lap:  hypothesis + change + result + conclusion  (experiment.json)│
-│   turnaround:  $train → experiment-analysis → [human confirm]          │
-│                       → experiment-recording → next lap                │
-│   loop state: .oma/loop.json  { lap, stage, exp_id, hypothesis }       │
-│                                                                        │
-└────────────────────────────────┬───────────────────────────────────────┘
-                                 ▼  ══ HARD GATE (exit loop): best.json deployGateOpen === true ══
-                      $deploy →  sim2real gap analysis → test campaign → hardware
-                              →  design-feedback.md  ──(re-enters the loop)
+$requirement → requirements.md + knowledge.md (LOCKED)          ══ HARD GATE ══
+┌──────── ITERATION LOOP (one lap ≈ one exp_id = 八步循环一轮) ────────┐
+│  $design(S1-S3) → $implement → $train(S4-S8) ⇄ $tune(多轮扫描)      │
+│  per lap: hypothesis+prediction+change+outcome（decision_log 行）   │
+│  loop state: .oma/loop.json {lap, stage, exp_id, hypothesis}       │
+└───────────────────────┬──────────────────────────────────────────┘
+                        ▼  ══ HARD GATE: best.json deployGateOpen === true ══
+                 人工真机验证（人操作真机；AI 只做数据分析与对齐——walk_diag 模式）
+                        → design-feedback（回环）
 ```
 
-**Gate semantics**
+| 转换 | 门 | 类型 |
+|------|-----|------|
+| 进循环 | requirements.md LOCKED | HARD |
+| 循环内互转 | advisory；新轮登记 / 启动仍须按训练准入核对关键部署依赖 | soft，训练准入除外 |
+| 新轮登记 | config.deployment 范围 / 契约准入；允许有界 probe，不把登记通过当成启动许可 | HARD；登记机器强制 |
+| create / run / retry 前 | 同一 `oma run preflight` 核对安装一致性、实际环境 / 资产 / 新权重闭环及足额账号绑定；细则见执行规约 | HARD；平台调用前复查，不访问云端 |
+| 出循环 → 人工真机验证 | best.json deployGateOpen | HARD |
 
-| Transition | Gate | Type |
-|------------|------|------|
-| → enter loop (`$design`/`$implement`/`$train`/`$tune`) | `requirements.md` LOCKED | **HARD** |
-| within loop (any ↔ any of the four) | none — advisory only | soft |
-| loop → `$deploy` | `best.json` `deployGateOpen === true` | **HARD** |
+## Stage I/O Contract
 
-Inside the loop, the agent must NOT block on "previous artifact missing". A `$tune`
-that exposes a problem may go straight back to `$design` (delta) or `$implement`
-without a fresh full design doc. **First lap** typically produces a full
-`design-{id}.md`; **later laps** usually produce only a *delta* — the
-`hypothesis` + `change` of the lap's `experiment.json` (archive_level `light`).
-Promote to a full design doc only for major changes (reward redesign, architecture
-swap) — i.e. archive_level `full`.
-
----
-
-## Stage I/O Contract  (read before acting in any stage)
-
-Each stage's inputs/outputs, kept here in the always-loaded rule so you do not need to
-open the skill to know what a stage reads and must write. The full procedure is in the
-named `.oma/skills/<stage>/SKILL.md`; read it when you enter the stage.
-
-| Stage | Reads (input) | Writes / records (output) | Template to read first |
-|-------|---------------|---------------------------|------------------------|
-| `$requirement` | paper, user interview | `requirements.md`, `knowledge.md` (LOCKED) | `.oma/templates/requirements.md`, `knowledge.md` |
-| `$design` | `knowledge.md` (or loop seed) | full `design-{id}.md` (first lap) **or** delta = `experiment.json.hypothesis/change` | `.oma/templates/design.md` |
-| `$implement` | current design / lap delta | code + `impl/impl-checklist.md` + `impl/github.json` | — |
-| `$train` | pushed code / config | `experiments/{exp_id}/results.json` (`phase: train`), append `trajectory.jsonl` | `.oma/templates/experiment-config.json`, `results.json` |
-| `$tune` | ≥1 train result | `leaderboard.json`, `best.json` (`deployGateOpen`) | `.oma/templates/experiment-config.json` |
-| `$deploy` | `best.json` gate open | `deploy/` artifacts, `sim2real_checklist.md` | `.oma/templates/deploy-config.json`, `sim2real_checklist_template.md` |
-| `$consolidate` | recent experiments | `memory.md` (Dead Ends / Working Patterns) | `.oma/templates/memory.md` |
-| `experiment-recording` | a finished run | per-lap `experiment.json` (+ 三件套 for `full`) | `.oma/templates/results.json` |
-
-Every stage also updates `.oma/loop.json` `stage` on entry (and `lap`/`exp_id` when a new lap starts).
-
-## Recording Discipline  (lap checkpoints — soft, agent-proposed)
-
-The loop's memory is only as good as what gets recorded. As a standing rule:
-
-1. **At each lap close** — when `$train` or `$tune` produces a result — the agent must
-   **proactively propose recording** (do not wait to be asked): "本圈 (exp `{exp_id}`) 跑完了，
-   是否记录？archive_level 建议 `light`/`full`。" Proceed to `experiment-recording` on the
-   user's OK. This is advisory: the agent proposes, the human confirms.
-2. **What a checkpoint captures**: the lap's `hypothesis`, `change`, `result`, `conclusion`
-   (the `experiment.json` fields); `full` laps add lineage + notes.
-3. **After recording**, update `.oma/loop.json` (`lap`/`stage`/`exp_id`) and append `trajectory.jsonl`.
-4. Never let a lap close silently — an unrecorded lap is a lost lesson.
-
-## Templates
-
-Process templates live in `.oma/templates/` (installed by `oma setup`). Before producing a
-stage's artifact, **read the matching template** from the Stage I/O table above and follow its
-shape. Templates are the canonical structure; do not invent ad-hoc formats.
-
----
+| Stage | 读 | 写 |
+|-------|-----|-----|
+| `$requirement` | paper/访谈 | requirements.md, knowledge.md (LOCKED) |
+| `$design` | knowledge / loop seed | design-{id}.md（首轮全量）或 delta（后续轮） |
+| `$implement` | design/delta | 代码 + impl/github.json + impl-checklist.md |
+| `$train` | 任务卡+提案 | **decision_log 行（机器门）** + experiments/{exp}/ + trajectory 事件 |
+| `$tune` | ≥1 train 轮 | leaderboard.json / best.json / tune-current.json |
+| 人工真机验证 | best.json 开门 | 人操作真机出 log → **AI 只做数据分析与 sim↔real 对齐**（walk_diag 模式，20260924 实践）→ design-feedback 回环。deploy skill 已删（当前硬件不足以让 AI 控制真机——2026-09-24 用户决定） |
+| `$consolidate` | 近期实验 | memory.md（Dead Ends/Working Patterns）+ 考核核算 |
+| （归档） | 卡收束 | 卡目录 VERDICT.md（判定记录+验收证据，镜像层，不写真源）——2026-09-24 起 experiment-recording 移除，归档职责并入卡三件套 |
 
 ## Keyword → Skill Routing
 
-| Keyword(s) | Skill | Action |
-|------------|-------|--------|
-| requirement, define problem, clarify, success criteria | `$requirement` | Read `.oma/skills/requirement/SKILL.md`, execute |
-| design, architecture, reward design, policy design, network | `$design` | Read `.oma/skills/design/SKILL.md`, execute |
-| implement, code it, build pipeline, write trainer | `$implement` | Read `.oma/skills/implement/SKILL.md`, execute |
-| index codebase, scan repo, reference implementation | `oma index` | Run `oma index --src <path>` |
-| train, run training, launch experiment, start training | `$train` | Read `.oma/skills/train/SKILL.md`, execute |
-| tune, sweep, ablation, hyperparameter, evaluate, final eval | `$tune` | Read `.oma/skills/tune/SKILL.md`, execute |
-| analyse exp, compare exp, exp CSV, joints, leg symmetry, yaw drift, /compare | `experiment-analysis` | Read `.oma/skills/experiment-analysis/SKILL.md`, execute (tune-stage helper) |
-| record exp, archive experiment, write to lab, /update-lab | `experiment-recording` | Read `.oma/skills/experiment-recording/SKILL.md`, execute (tune-stage helper) |
-| deploy, sim2real, hardware test, real robot | `$deploy` | Read `.oma/skills/deploy/SKILL.md`, execute |
-| consolidate, update memory, record findings | `$consolidate` | Read `.oma/skills/consolidate/SKILL.md`, execute |
-| next lap, next exp, iterate, 下一轮, 下一圈, 再改, loop | Iteration loop | Open a new lap: bump `.oma/loop.json` `lap`, set `stage` to the entered skill, allocate the next `exp_id`. Then route into `$design`/`$implement`/`$train`/`$tune` per the request. |
-| go \<stage\>, skip to, jump to, just do, standalone | Standalone | Write `.oma/standalone.json`, enter named stage |
-| gm, gradmotion, training platform | `$train` | Reads gradmotion skill internally |
-
-Keywords are case-insensitive. Multiple matches → use most specific. Rest of message = task description passed to skill.
-
-Inside the iteration loop, treat `$design`/`$implement`/`$train`/`$tune` requests as
-loop moves: keep `.oma/loop.json` `stage` current, do **not** block on a missing
-upstream artifact (only `requirements.md` LOCKED is required to be in the loop).
-
----
+| 关键词 | Skill |
+|--------|-------|
+| requirement / clarify / success criteria / 目标补充 / 理解纠正 / 修改目标 | `$requirement`（已有目标走增量修订） |
+| design / reward design / policy / network | `$design` |
+| implement / build / write trainer | `$implement` |
+| train / launch experiment / 开跑 | `$train` |
+| tune / sweep / ablation / 调参 | `$tune` |
+| 分析 exp / 对比 / joints / leg symmetry / yaw | experiment-analysis（→ tools/play_metrics M1-M9） |
+| 记录 exp / 归档 / 复盘 | 卡目录 VERDICT.md（判定记录+验收证据）+ `$consolidate`（沉淀 memory） |
+| deploy / sim2real / 真机 / 对齐真机数据 | 人工真机验证：人操作真机 → AI 分析 log（experiment-analysis 口径）；反馈走 design-feedback |
+| consolidate / 沉淀 / update memory | `$consolidate` |
+| resume / 恢复 / 断线 / kill / 暂停 | train 执行规约 + `oma resume` / `oma run`（按作用域） |
+| gm / flux / gradmotion / 平台 | gradmotion skill（flux 实战版） |
+| 下一轮 / next lap / 再改 | bump loop.json lap → 路由进 $design/$implement/$train/$tune |
 
 ## Standalone Mode
 
-**Trigger**: `.oma/standalone.json` exists OR user runs `oma go <stage>`.
-Gates become advisory. Show `⚠️ STANDALONE` notice listing missing artifacts, then continue.
-
-```bash
-oma go requirement | design | implement | train | tune | deploy
-oma go loop [--stage design|implement|train|tune] [--reason "..."]   # enter the loop WITHOUT $requirement
-oma go off   # return to gated mode (keeps loop.json)
-```
-
-### Entering the loop without `$requirement` (`oma go loop`)
-
-For an existing codebase or a quick iteration where no formal requirement phase
-is wanted. It waives the enter-loop hard gate (`requirements.md` LOCKED), creates
-`.oma/loop.json` (lap 1, the chosen start stage, a fresh `exp_id`), and drops you
-straight into the cyclic `$design ↔ $implement ↔ $train ↔ $tune`. The deploy gate
-still applies to exit.
-
-**Minimal seed (the entered skill must capture this on entry — it is NOT blocking):**
-even without a requirement doc, the loop needs the bare minimum to rank and to
-define the exit gate. On the first loop skill invocation, confirm with the user:
-- **primary metric** + direction (higher/lower better) → write to `.oma/config.json` `metric_higher_is_better`;
-- **robot / sim target**: robot model, sim_env, control_hz (and DOF if relevant).
-
-Ask only for what's missing; if a registered codebase exists (`.oma/codebase/config.json`
-via `oma index`), infer what you can from it first and only ask to confirm. Do not
-run the full `$requirement` interview.
-
----
+`.oma/standalone.json` 存在 OR `oma go <stage>` → 阶段门 advisory 化（显示缺失清单后继续）；不豁免训练前部署契约准入。`oma go off` 恢复门控。
 
 ## State Files
 
-| Path | Owner |
+| 路径 | Owner |
 |------|-------|
-| `.oma/requirements.md` | `$requirement` |
-| `.oma/knowledge.md` | `$requirement` |
+| `.oma/requirements.md` / `knowledge.md` | `$requirement`（LOCKED） |
 | `.oma/designs/design-{id}.md` | `$design` |
-| `.oma/impl/impl-checklist.md` | `$implement` |
-| `.oma/impl/github.json` | `$implement` |
-| `.oma/experiments/exp-{id}/` | `$train`, `$tune` |
-| `.oma/leaderboard.json` | `$tune` |
-| `.oma/best.json` | `$tune` Phase 5 only |
-| `.oma/trajectory.jsonl` | `$train`, `$tune` (append-only) |
+| `.oma/impl/` | `$implement` |
+| `.oma/cards/{卡}/TASK_CARD.md + decision_log_{卡}.csv + VERDICT.md` | 任务卡三件套（真源所在） |
+| `.oma/experiments/exp-{id}/` | `$train`/`$tune`（config.json create 前写盘） |
+| `.oma/leaderboard.json` / `best.json` | `$tune` |
+| `.oma/trajectory.jsonl` | 各 skill append（镜像） |
+| `.oma/loop.json` / `tune-current.json` / `standalone.json` | 指针类 |
 | `.oma/memory.md` | `$consolidate` only |
-| `.oma/loop.json` | iteration loop pointer — upserted by `$design`/`$implement`/`$train`/`$tune` on entry |
-| `.oma/standalone.json` | `oma go` |
-| `deploy/` | `$deploy` |
-
-### `.oma/loop.json` schema
-
-The lightweight "where am I in the loop" pointer. Any inner-loop skill upserts it on
-entry (same spirit as `design-draft.md` / `tune-current.json`). Read it at startup.
-
-```json
-{
-  "lap": 3,
-  "stage": "tune",                       // design | implement | train | tune
-  "exp_id": "exp-20260630-002",          // the exp_id this lap is anchored to
-  "hypothesis": "raise ankle-torque DR upper bound to cut yaw drift",
-  "opened_at": "2026-06-30T09:00:00Z",
-  "updated_at": "2026-06-30T11:20:00Z"
-}
-```
-
-Rules: a **new lap** (`lap`+1) starts when a fresh change is taken into `$design`/`$implement`
-after a `$train`/`$tune` round closed (i.e. a new `exp_id`). Moving between stages of the
-**same** lap only updates `stage`/`updated_at`. `$deploy` exiting the loop does not delete
-`loop.json`; the next loop entry (e.g. after `design-feedback.md`) bumps the lap.
+| 配置的团队 `experience/lessons/` 与同仓库 `lessons_index.json` | 公共训练经验；沿用团队生命周期 / 分类 / 置信度，不建立第二套 XP 索引 |

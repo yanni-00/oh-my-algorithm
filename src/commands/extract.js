@@ -173,38 +173,45 @@ function tryPdfToText(pdfPath) {
 }
 
 function tryPdfMiner(pdfPath) {
-  try {
-    const script = `
-from pdfminer.high_level import extract_text
+  const script = `
 import sys
+sys.stdout.reconfigure(encoding='utf-8')
+from pdfminer.high_level import extract_text
 print(extract_text(sys.argv[1]))
 `.trim();
-    const result = cp.spawnSync('python3', ['-c', script, pdfPath], {
-      maxBuffer: 50 * 1024 * 1024,
-      timeout:   60000,
-    });
-    if (result.status === 0 && result.stdout.length > 100) {
-      return result.stdout.toString('utf8');
-    }
-  } catch { /* not installed */ }
+  // Windows 常只有 python 无 python3——两者都试（20260924 实测修复）
+  for (const py of ['python3', 'python']) {
+    try {
+      const result = cp.spawnSync(py, ['-c', script, pdfPath], {
+        maxBuffer: 50 * 1024 * 1024,
+        timeout:   60000,
+      });
+      if (result.status === 0 && result.stdout.length > 100) {
+        return result.stdout.toString('utf8');
+      }
+    } catch { /* not installed */ }
+  }
   return null;
 }
 
 function tryPyPdf(pdfPath) {
-  try {
-    const script = `
+  const script = `
 import pypdf, sys
 r = pypdf.PdfReader(sys.argv[1])
 print("\\n".join(p.extract_text() or "" for p in r.pages))
 `.trim();
-    const result = cp.spawnSync('python3', ['-c', script, pdfPath], {
-      maxBuffer: 50 * 1024 * 1024,
-      timeout:   60000,
-    });
-    if (result.status === 0 && result.stdout.length > 100) {
-      return result.stdout.toString('utf8');
-    }
-  } catch { /* not installed */ }
+  // Windows 常只有 python 无 python3——两者都试（20260924 实测修复）
+  for (const py of ['python3', 'python']) {
+    try {
+      const result = cp.spawnSync(py, ['-c', script, pdfPath], {
+        maxBuffer: 50 * 1024 * 1024,
+        timeout:   60000,
+      });
+      if (result.status === 0 && result.stdout.length > 100) {
+        return result.stdout.toString('utf8');
+      }
+    } catch { /* not installed */ }
+  }
   return null;
 }
 

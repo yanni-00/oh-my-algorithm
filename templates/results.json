@@ -1,71 +1,69 @@
 {
-  "_comment": "Canonical experiment results schema. Written by $train, $tune (per worker), $evaluate.",
-  "_schema_version": "1.0",
-
-  "exp_id": "exp-YYYYMMDD-001",
-  "phase": "train",
-  "status": "completed",
-  "completed_at": "[ISO 8601 timestamp]",
-
-  "seeds_completed": 3,
-  "seeds_failed": 0,
-
-  "per_seed": [
-    {
-      "seed": 42,
-      "status": "converged",
-      "best_val_metric": 0.831,
-      "best_val_metric_name": "f1_macro",
-      "best_epoch": 43,
-      "final_train_loss": 0.221,
-      "epochs_run": 50,
-      "wall_time_minutes": 42,
-      "checkpoint_path": "experiments/exp-YYYYMMDD-001/checkpoints/seed42_best.pt"
-    },
-    {
-      "seed": 123,
-      "status": "converged",
-      "best_val_metric": 0.827,
-      "best_val_metric_name": "f1_macro",
-      "best_epoch": 38,
-      "final_train_loss": 0.234,
-      "epochs_run": 50,
-      "wall_time_minutes": 41,
-      "checkpoint_path": "experiments/exp-YYYYMMDD-001/checkpoints/seed123_best.pt"
-    },
-    {
-      "seed": 456,
-      "status": "converged",
-      "best_val_metric": 0.835,
-      "best_val_metric_name": "f1_macro",
-      "best_epoch": 47,
-      "final_train_loss": 0.218,
-      "epochs_run": 50,
-      "wall_time_minutes": 43,
-      "checkpoint_path": "experiments/exp-YYYYMMDD-001/checkpoints/seed456_best.pt"
-    }
-  ],
-
+  "_comment": "Fill from actual evidence using train/review.md. Unknown numbers stay null. artifacts indexes lasting files or directory groups with an existing manifest; keep one-off inputs in this round's work/. Check via oma doctor --artifacts before closing. Preserve task-specific metrics; results grant no execution permission.",
+  "_schema_version": "1.1",
+  "exp_id": null,
+  "gmTaskId": null,
+  "phase": null,
+  "status": "unknown",
+  "completed_at": null,
+  "checkpointInspection": null,
+  "goal_revision": null,
+  "protocol_ref": null,
+  "baseline_ref": null,
+  "training_seed_ids": [],
+  "evaluation_seed_ids": [],
+  "seeds_completed": null,
+  "seeds_failed": null,
+  "per_seed": [],
   "summary": {
-    "metric_name": "f1_macro",
-    "higher_is_better": true,
-    "mean": 0.831,
-    "std": 0.004,
-    "min": 0.827,
-    "max": 0.835,
-    "median": 0.831,
-    "all_converged": true,
-    "total_wall_time_minutes": 126
+    "metric_name": null,
+    "higher_is_better": null,
+    "mean": null,
+    "std": null,
+    "min": null,
+    "max": null,
+    "median": null,
+    "all_converged": null,
+    "total_wall_time_minutes": null
   },
-
-  "secondary_metrics": {
-    "_comment": "Only populated for $evaluate phase",
-    "precision": {"mean": null, "std": null},
-    "recall": {"mean": null, "std": null}
+  "assessment": {
+    "readiness": {
+      "status": "unknown",
+      "scope": null,
+      "evidence": [],
+      "deployment": null,
+      "runtime": null
+    },
+    "training": {
+      "status": "unknown",
+      "scope": null,
+      "evidence": []
+    },
+    "behavior": {
+      "status": "unknown",
+      "scope": null,
+      "evidence": []
+    },
+    "owner_acceptance": {
+      "status": "unknown",
+      "scope": null,
+      "evidence": []
+    },
+    "overall": {
+      "status": "unknown",
+      "scope": null,
+      "evidence": []
+    },
+    "deployment": {
+      "status": "unknown",
+      "scope": null,
+      "evidence": []
+    }
   },
-
+  "claims": [],
+  "artifacts": [],
+  "secondary_metrics": {},
   "failure_log": {
-    "_comment": "Populated if any seed failed",
     "failed_seeds": [],
     "failure_reasons": []
   }

@@ -3,6 +3,7 @@
 const fs   = require('fs');
 const path = require('path');
 const { OMA, exists, readJSON, readText } = require('../utils/paths');
+const { controlState, roundFor, roundLabel } = require('../utils/execution');
 const { header, section, ok, warn, info, blank, log, kv, table, color } = require('../utils/print');
 
 async function status({ cwd = process.cwd() } = {}) {
@@ -24,7 +25,9 @@ async function status({ cwd = process.cwd() } = {}) {
   if (exists(loopPath)) {
     const loop = readJSON(loopPath) || {};
     section('Iteration Loop');
-    kv('Lap',        loop.lap != null ? `#${loop.lap}` : '—');
+    kv('Round',      roundLabel(roundFor(cwd, loop.exp_id)));
+    kv('Lap (internal)', loop.lap != null ? `#${loop.lap}` : '—');
+    kv('Permissions', JSON.stringify(controlState(loop)));
     kv('Stage',      color.cyan(loop.stage || '—') + color.gray('  (design ↔ implement ↔ train ↔ tune — advisory)'));
     kv('Exp',        loop.exp_id || '—');
     if (loop.hypothesis) kv('Hypothesis', loop.hypothesis);
@@ -115,16 +118,17 @@ async function status({ cwd = process.cwd() } = {}) {
     const recent = lines.slice(-5).reverse();
 
     if (recent.length) {
-      const rows = [['exp-id', 'phase', 'metric (mean)', 'status', 'timestamp']];
+      const rows = [['round', 'exp-id', 'phase', 'metric (mean)', 'status', 'timestamp']];
       for (const line of recent) {
         try {
           const e = JSON.parse(line);
           rows.push([
-            e.exp_id   || '?',
+            roundLabel(roundFor(cwd, e.exp_id || e.expId, e)),
+            e.exp_id || e.expId || '?',
             color.gray(e.phase || '?'),
             e.metric_mean != null ? String(e.metric_mean.toFixed(4)) : '?',
-            statusIcon(e.status),
-            color.gray((e.timestamp || '').slice(0, 16).replace('T', ' ')),
+            statusIcon(e.status || e.event),
+            color.gray((e.timestamp || e.ts || '').slice(0, 16).replace('T', ' ')),
           ]);
         } catch { /* skip */ }
       }
@@ -140,6 +144,9 @@ async function status({ cwd = process.cwd() } = {}) {
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
 function inferPhase(cwd) {
+  const currentLoop = readJSON(path.join(OMA.dir(cwd), 'loop.json'));
+  if (currentLoop && !controlState(currentLoop).loop)
+    return { current: 'loop paused', next: '等待明确恢复；不自动开新轮' };
   if (!exists(OMA.requirements(cwd)))
     return { current: 'pre-requirement', next: 'run $requirement to begin' };
 

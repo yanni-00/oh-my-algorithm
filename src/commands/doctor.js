@@ -4,6 +4,9 @@ const fs   = require('fs');
 const path = require('path');
 const { OMA, exists, readJSON, readText } = require('../utils/paths');
 const { header, section, ok, warn, fail, info, blank, log, kv, color } = require('../utils/print');
+const { discoverLedgers, readDecisionLog, runLint } = require('./resume');
+const { auditArtifacts } = require('../utils/artifacts');
+const { auditInstallation } = require('../utils/installation');
 
 // Each gate: { label, check(cwd) → { pass, detail } }
 const GATES = [
@@ -97,7 +100,7 @@ const GATES = [
       const metricName = best.primaryMetric?.name ?? best.primary_metric?.name ?? '?';
       const metricMean = (best.primaryMetric?.mean ?? best.primary_metric?.mean)?.toFixed(4) ?? '?';
       const gateOpen   = best.deployGateOpen ?? best.deploy_gate_open;
-      const gateLabel  = gateOpen ? color.green('deploy gate open') : color.red('deploy gate closed');
+      const gateLabel  = gateOpen ? color.green('loop exit gate open (候选就绪，转人工真机验证)') : color.red('loop exit gate closed');
 
       return {
         pass  : gateOpen === true,
@@ -105,30 +108,29 @@ const GATES = [
       };
     },
   },
-  {
-    skill: '$deploy',
-    artifact: 'deploy/deploy-checklist.md',
-    check: (cwd) => {
-      // Pre-check: deploy gate must be open in best.json
-      const bestPath = OMA.best(cwd);
-      if (exists(bestPath)) {
-        const best    = readJSON(bestPath) || {};
-        const gateOpen = best.deployGateOpen ?? best.deploy_gate_open;
-        if (gateOpen === false) {
-          return { pass: false, detail: 'Deploy gate closed — test thresholds not met (see best.json)' };
-        }
-      }
-      const p = path.join(cwd, 'deploy', 'deploy-checklist.md');
-      if (!exists(p)) return { pass: false, detail: 'Not yet deployed — run $deploy' };
-      const text      = readText(p);
-      const unchecked = (text.match(/- \[ \]/g) || []).length;
-      if (unchecked > 0) return { pass: false, detail: `${unchecked} deployment checklist item(s) incomplete` };
-      return { pass: true, detail: 'Deployment checklist complete' };
-    },
-  },
 ];
 
-async function doctor({ cwd = process.cwd() } = {}) {
+async function doctor({ cwd = process.cwd(), artifacts = false, installation = false, expRef, json = false } = {}) {
+  if (installation) {
+    if (artifacts || expRef) throw Error('Use installation audit separately from artifact audit');
+    const report = auditInstallation(cwd);
+    console.log(JSON.stringify(report, null, 2));
+    if (report.status !== 'passed') process.exitCode = 1;
+    return report;
+  }
+  if (artifacts) {
+    const report = auditArtifacts(cwd, expRef);
+    if (json) console.log(JSON.stringify(report, null, 2));
+    else {
+      header('oma doctor — 本轮文件生命周期');
+      info(report.exp_id || 'unknown', `${report.files} files · ${report.indexed} indexed entries · ${report.status}`);
+      for (const item of report.issues) warn(`${item.kind}: ${item.path}`, item.detail);
+      if (report.status === 'passed') ok('文件检查通过', '仅核对本轮归类、存在性与依赖；不代表内容、manifest 完整性或行为验收通过');
+    }
+    if (report.status !== 'passed') process.exitCode = 1;
+    return report;
+  }
+  if (expRef || json) throw Error('--exp-ref / --json require doctor --artifacts');
   header('oma doctor — Gate Chain Status');
 
   // ── 1. Check .oma/ exists ─────────────────────────────────────────────────
@@ -162,6 +164,29 @@ async function doctor({ cwd = process.cwd() } = {}) {
   if (exists(loopPath)) {
     const loop = readJSON(loopPath) || {};
     ok('.oma/loop.json', `Iteration loop — lap #${loop.lap ?? '?'} @ ${loop.stage || '?'}${loop.exp_id ? ` (${loop.exp_id})` : ''}`);
+  }
+
+  // ── 1.5 Decision log 真源（任务卡账本 + lint 机器门）──────────────────────
+  section('Decision Log 真源（.oma/cards/）');
+  const ledgers = discoverLedgers(cwd);
+  if (!ledgers.length) {
+    info('无任务卡账本', '八步循环未开卡（模板 templates/task_card.md）');
+  } else {
+    for (const { card, csv } of ledgers) {
+      let parsed = null;
+      try { parsed = readDecisionLog(csv); } catch { parsed = { rows: [], malformed: [] }; }
+      const unresolved = parsed.rows.filter((r) => !(r.outcome || '').trim() || (r.outcome || '').trim() === '待定').length;
+      const lint = runLint(csv);
+      const tcText = readText(path.join(path.dirname(csv), 'TASK_CARD.md'));
+      const anchorOk = !!tcText && tcText.includes('总目标硬约束');
+      if (lint.ok === false || parsed.malformed.length) {
+        fail(card, `账本 lint 拒绝 / 半行 ${parsed.malformed.length} 行——真源损坏（R-4）：停止登记/回填，呼叫人`);
+      } else if (lint.ok === null) {
+        warn(card, `${parsed.rows.length} 行 · lint 跳过（${lint.note}）· 未终判 ${unresolved}`);
+      } else {
+        ok(card, `${parsed.rows.length} 行 · lint 通过 · 未终判 ${unresolved}${anchorOk ? '' : ' · ⚠ TASK_CARD 缺 §0 总目标锚'}`);
+      }
+    }
   }
 
   // ── 2. Paper extraction status ───────────────────────────────────────────
@@ -230,7 +255,7 @@ async function doctor({ cwd = process.cwd() } = {}) {
   for (const gate of GATES) {
     const { pass, detail } = gate.check(cwd);
     const tag = gate.skill === '$requirement' ? ' [HARD · enter loop]'
-              : gate.skill === '$deploy'      ? ' [HARD · exit loop]'
+              : gate.skill === '$tune'        ? ' [loop · advisory · 持有出口门 best.json]'
               :                                  ' [loop · advisory]';
     if (pass) {
       ok(`${gate.skill}${tag}`, detail);
@@ -284,9 +309,9 @@ async function doctor({ cwd = process.cwd() } = {}) {
     log(color.yellow(`  Lock requirements: run ${color.bold('$requirement')} to enter the iteration loop.`));
   } else if (!deployGateOpen) {
     log(color.green('  Loop open.') + ` iterate ${color.bold('$design ↔ $implement ↔ $train ↔ $tune')} freely — no interior gates.`);
-    log(color.gray('  Exit to $deploy when best.json deployGateOpen === true (set in $tune Phase 5).'));
+    log(color.gray('  Exit to 人工真机验证 when best.json deployGateOpen === true (set in $tune Phase 5).'));
   } else {
-    log(color.green('  Deploy gate OPEN — ready for $deploy.'));
+    log(color.green('  Loop exit gate OPEN — 候选就绪，转人工真机验证（人操作真机，AI 做数据分析）。'));
   }
   blank();
 }

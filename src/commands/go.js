@@ -19,7 +19,6 @@ const VALID_STAGES = [
   'implement',
   'train',
   'tune',
-  'deploy',
   'consolidate',
 ];
 
@@ -55,12 +54,6 @@ const STAGE_CONTEXT = {
     { path: (cwd) => path.join(OMA.dir(cwd), 'config.json'),               label: 'config.json',         critical: true  },
     { path: (cwd) => OMA.memory(cwd),                                       label: 'memory.md',           critical: false },
   ],
-  deploy: [
-    { path: (cwd) => OMA.best(cwd),                                          label: 'best.json',           critical: true  },
-    { path: (cwd) => path.join(OMA.dir(cwd), 'requirements.md'),            label: 'requirements.md',    critical: false },
-    { path: (cwd) => path.join(OMA.dir(cwd), 'designs'),                    label: 'designs/*.md',        critical: false },
-    { path: (cwd) => path.join(cwd, 'templates', 'deploy-config.json'),     label: 'deploy-config.json',  critical: false },
-  ],
   consolidate: [
     { path: (cwd) => OMA.best(cwd),                                          label: 'best.json',           critical: false },
     { path: (cwd) => OMA.leaderboard(cwd),                                   label: 'leaderboard.json',    critical: false },
@@ -75,7 +68,6 @@ const STAGE_SKILL = {
   implement   : '$implement',
   train       : '$train',
   tune        : '$tune',
-  deploy      : '$deploy',
   consolidate : '$consolidate',
 };
 
